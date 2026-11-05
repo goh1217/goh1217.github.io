@@ -1,0 +1,7 @@
+node_modules/
+dist/
+.DS_Store
+*.log
+
+# Original uncompressed source models (241MB). Compressed copies live in public/models/.
+3dmodels/

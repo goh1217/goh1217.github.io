@@ -1,0 +1,53 @@
+:root { color-scheme: dark; }
+html:not(.game-active), html:not(.game-active) body { margin: 0; height: auto; overflow: auto; width: 100%; }
+html:not(.game-active) body { background: #0b191f; color: #d3ded9; font-family: 'Segoe UI', system-ui, sans-serif; user-select: text; }
+#portfolio-landing, #portfolio-landing * { box-sizing: border-box; }
+#portfolio-landing { background: #0b191f; color: #d3ded9; font-family: 'Segoe UI', system-ui, sans-serif; line-height: 1.7; }
+#portfolio-landing a { color: #dfca93; text-underline-offset: 4px; }
+#portfolio-landing a:hover { color: #fff1cb; }
+#portfolio-landing a:focus-visible, #portfolio-landing button:focus-visible, #leave-game:focus-visible { outline: 2px solid #f4d58c; outline-offset: 5px; }
+.skip-link { position: absolute; top: -100px; left: 20px; z-index: 100; padding: 12px; background: #0b191f; }
+.skip-link:focus { top: 12px; }
+.landing-hero { min-height: 90svh; display: flex; align-items: center; justify-content: space-between; gap: 4rem; padding: 5rem max(6vw, calc((100vw - 1120px) / 2)); background: radial-gradient(ellipse at 85% 40%, #24433f 0, #0b191f 65%); }
+.landing-intro { max-width: 650px; }
+.landing-eyebrow { font-size: .7rem; font-weight: 700; letter-spacing: .18em; color: #d3bf90; }
+.landing-hero h1 { font: 400 clamp(2.5rem, 5vw, 4.6rem)/1.12 Georgia, serif; margin: 1.2rem 0 .7rem; color: #f2e7ce; }
+.landing-tagline { color: #b1ccc5; font-size: .95rem; }
+.landing-world { font: 400 clamp(2rem, 4vw, 3.6rem)/1.1 Georgia, serif; color: #f2e7ce; margin: 2rem 0 1.3rem; }
+.landing-world em { color: #a9cfc4; }
+.landing-story { max-width: 500px; color: #b9c8c9; }
+.landing-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 1.4rem; margin-top: 2rem; }
+#enter-game { border: 1px solid #a59771; border-radius: 3px; background: #c9b98c; color: #152624; font: 600 1rem 'Segoe UI', system-ui, sans-serif; padding: 1rem 1.5rem; cursor: pointer; }
+#enter-game:hover { background: #e0cf9f; }
+#enter-game:disabled { cursor: wait; opacity: .75; }
+.landing-note, #game-status { font-size: .8rem; color: #a7bcb5; }
+#game-status { min-height: 1.7em; }
+.landing-portrait { width: clamp(160px, 24vw, 280px); height: auto; aspect-ratio: 1; object-fit: cover; border-radius: 50%; border: 1px solid #b9aa8060; box-shadow: 0 20px 80px #0005; }
+.portfolio-content { max-width: 1120px; margin: auto; padding: 0 6vw 3rem; }
+.portfolio-nav, .contact-links { display: flex; flex-wrap: wrap; gap: 1rem 2rem; }
+.portfolio-nav { border-block: 1px solid #a8b39c40; padding: 1.3rem 0; }
+.portfolio-content section { padding: 3.5rem 0; border-bottom: 1px solid #a8b39c30; scroll-margin-top: 1rem; }
+.portfolio-content h2 { font: 400 clamp(1.7rem, 3vw, 2.4rem)/1.25 Georgia, serif; color: #f2e7ce; margin-top: .7rem; }
+.portfolio-content p { max-width: 850px; }
+.achievement-list { padding-left: 1.2rem; }
+.achievement-list li { margin: .6rem 0; }
+.project-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.3rem; margin: 2rem 0; }
+.project-card { background: #10252b; border: 1px solid #a8b39c30; padding: 1.7rem; border-radius: 4px; }
+.project-card h3 { font: 400 1.3rem/1.4 Georgia, serif; color: #f2e7ce; margin-top: 0; }
+.project-tech { font-size: .85rem; color: #b1ccc5; }
+.skills-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem 3rem; }
+.skills-grid dt { font-weight: 700; color: #f2e7ce; }
+.skills-grid dd { margin: .4rem 0 0; }
+.portfolio-content footer { padding-top: 2rem; color: #a7bcb5; font-size: .85rem; }
+html:not(.game-active) #root { display: none; }
+.game-active #portfolio-landing { display: none; }
+#leave-game { position: fixed; left: 16px; top: 100px; z-index: 80; background: #102128; color: #e3dcc5; border: 1px solid #a8b39c80; border-radius: 3px; padding: 10px 14px; cursor: pointer; }
+#leave-game[hidden] { display: none; }
+@media (max-width: 760px) {
+  .landing-hero { min-height: auto; padding: 4rem 6vw 2.5rem; gap: 2rem; flex-direction: column-reverse; align-items: flex-start; }
+  .landing-portrait { width: 130px; }
+  .landing-world { margin-top: 1.6rem; }
+  .project-grid, .skills-grid { grid-template-columns: 1fr; }
+  .portfolio-content section { padding: 2.5rem 0; }
+  #leave-game { top: auto; bottom: 55px; left: 16px; }
+}
