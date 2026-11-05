@@ -22,7 +22,7 @@ export default function StartScreen() {
         </button>
         <p className="start-note">A short, atmospheric exploration · WASD + mouse · Touch supported</p>
         <a className="start-classic" href={PROFILE.classicSite}>
-          or view the classic portfolio →
+          or go back to the portfolio →
         </a>
       </div>
     </div>

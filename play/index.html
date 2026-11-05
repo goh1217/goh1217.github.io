@@ -7,12 +7,11 @@
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎮</text></svg>" />
   </head>
   <body>
-    <!-- PORTFOLIO_HTML: readable without JavaScript or WebGL -->
     <div id="root"></div>
-    <button id="leave-game" type="button" hidden>Read portfolio</button>
+    <p id="game-status" role="status" aria-live="polite">Loading the 3D world…</p>
     <noscript>
       <div style="padding:2rem;font-family:sans-serif;text-align:center">
-        The 3D game needs JavaScript. You can read the complete portfolio on this page or <a href="/classic/">visit the classic portfolio &rarr;</a>
+        The 3D game needs JavaScript. <a href="/">Back to the portfolio &rarr;</a>
       </div>
     </noscript>
     <script type="module" src="/src/main.jsx"></script>

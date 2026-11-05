@@ -15,7 +15,7 @@ export const PROFILE = {
     instagram: 'https://www.instagram.com/chang_zhe1217/',
   },
   cv: 'https://drive.google.com/file/d/1RtGoPIU4S86WJ2E0_U9ctVa_I5bti6xy/view?usp=sharing',
-  classicSite: '/classic/index.html',
+  classicSite: '/',
   photo: '/profile.jpg',
 };
 

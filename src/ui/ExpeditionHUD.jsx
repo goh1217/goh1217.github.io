@@ -22,7 +22,7 @@ export default function ExpeditionHUD() {
         <p aria-live="polite">{hint}</p>
         <small>WASD / arrows to walk · Drag to look · E to interact<br />On touch: left side to walk · right side to look</small>
       </section>
-      <a className="horror-classic" href={PROFILE.classicSite}>Classic portfolio ↗</a>
+      <a className="horror-classic" href={PROFILE.classicSite}>Back to portfolio ↗</a>
       {!busy && near && <button className="horror-interact" onClick={() => useGame.getState().activateHorror(near.id)}>E · {near.id === 'horror:archive' ? 'Read the archive' : `Light ${near.name} seal`}</button>}
     </>}
     <nav className={`expedition-nav ${horror ? '' : 'in-village'}`} aria-label="World and portfolio">

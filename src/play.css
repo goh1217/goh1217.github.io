@@ -1,0 +1,5 @@
+:root { color-scheme: dark; }
+html, body { background: #0b191f; }
+#game-status { position: fixed; inset: 0; z-index: 90; display: flex; align-items: center; justify-content: center; gap: .5em; flex-wrap: wrap; margin: 0; padding: 16px; text-align: center; color: #d3ded9; font: .95rem 'Segoe UI', system-ui, sans-serif; pointer-events: none; }
+#game-status a { color: #dfca93; pointer-events: auto; }
+#game-status[hidden] { display: none; }

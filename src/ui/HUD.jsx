@@ -32,7 +32,7 @@ export default function HUD() {
           Met {count}/{NPCS.length}
         </div>
         <a className="hud-pill link" href={PROFILE.classicSite}>
-          Classic site →
+          Back to portfolio →
         </a>
       </div>
     </>
