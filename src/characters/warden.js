@@ -1,5 +1,6 @@
 // Warden of the Ledger, 2.2 m: a walking strong-room. Slab pauldrons, great helm, ledger chained to the hip, halberd.
-import { V } from './rig.js';
+import { V, basis } from './rig.js';
+import { humanMotion } from './motion.js';
 import { Body, TAU, PI, abs, at, blade, box, bump, clamp, cos, grid, lathe, lerp, max, min, noise, oval, plate, pow, rand, sin, slab, ss, table, tube, xf } from './geo.js';
 import { TORSO, band, boot, chain, cloth, fist, harness, robeW, cloakW, undersuit } from './parts.js';
 export const WARDEN = { scale: 1.2, len: 1.75 };
@@ -28,6 +29,14 @@ export function warden(rig, mats) {
   B.add('leather', grid(18, 1, (u, v) => hf(lerp(-0.95, 0.95, u), 1.70 + v * 0.026, 0.003)), { ...hd, tint: 0.02 }); B.add('glow', grid(12, 1, (u, v) => hf(lerp(0.2, 0.62, u), 1.708 + v * 0.01, 0.006)), { ...hd, mirror: true, grime: 0 });
   for (const y of [1.688, 1.738]) B.add(M, plate(24, 1, (u, v) => hf(lerp(-1.3, 1.3, u), y + (v - 0.5) * 0.024, 0.006), { th: 0.005, rim: 0.003, w: 0.006 }), { ...hd, tint: BRASS }); B.add(M, plate(3, 10, (u, v) => { const y = lerp(1.525, 1.685, v); return hf((u - 0.5) * 0.24, y, 0.007); }, { th: 0.005, rim: 0.003, w: 0.006 }), { ...hd, tint: BRASS });
   for (let i = 0; i < 9; i++) for (const s of [1, -1]) { const q = hf(s * (0.35 + (i % 3) * 0.16), 1.575 + floor3(i) * 0.03, 0.002); B.add('leather', lathe([[0.007, 0], [0.001, 0.002]], 6), { ...hd, m: at(q[0], q[1], q[2], PI / 2, s * 0.4), tint: 0.03 }); }
+  // rivets along every brass band, and three old blows: raised bright lips either side of a dark cut
+  const riv = (q, n, o, r = 0.0075) => B.add(M, lathe([[r, 0], [r * 0.8, r * 0.5], [0.001, r * 0.8]], 7), { m: basis(V(...n).normalize(), V(0, 1, 0.01)).setPosition(q[0], q[1], q[2]), grime: 0.15, tint: [2.1, 1.5, 0.75], ...o });
+  for (const y of [1.688, 1.738]) for (let i = 0; i < 9; i++) { const a = lerp(-1.2, 1.2, i / 8), q = hf(a, y, 0.0105); riv(q, [sin(a), 0, cos(a)], hd, 0.0052); } for (const y of [1.13, 1.4]) for (let i = 0; i < 16; i++) { const a = ((i + 0.5) / 16) * TAU, [rx, rz] = C(y), [x, z] = oval(a, rx + 0.0095, rz + 0.0095 + 0.02 * bump(a > PI ? a - TAU : a, 0.13), 0.86); riv([x, y, z], [sin(a), 0, cos(a)], { w: cw }); }
+  for (let i = 0; i < 9; i++) { const a = -PI / 2 + lerp(-1.6, 1.6, i / 8), [x, z] = oval(a, 0.2, 0.208, 0.86); riv([x + 0.012, 0.058, z], [sin(a), 0, cos(a)], { on: 'upperarmL', m: basis(V(sin(a), 0, cos(a)), V(0, 1, 0.01)).setPosition(x + 0.012, 0.058, z), mirror: true, w: { upperarmL: 0.62, shoulderL: 0.38 } }); }
+  const scar = (f, a0, y0, a1, y1, o) => { for (const [d, r, t] of [[0, 0.0042, 0.06], [0.0065, 0.0028, 2.3], [-0.0065, 0.0028, 2.0]]) B.add(M, tube(Array.from({ length: 9 }, (_, i) => { const t2 = i / 8; return f(lerp(a0, a1, t2), lerp(y0, y1, t2) + d); }), (q) => r * sin(PI * clamp(q, 0.04, 0.96)), 5), { ...o, tint: t, grime: 0 }); };
+  const cf = (a, y) => { const [rx, rz] = C(y), [x, z] = oval(a, rx, rz + 0.022 * bump(a, 0.13) * ss(1.5, 1.35, y), 0.86); return [x, y, z]; }; scar(cf, 0.45, 1.36, 0.95, 1.2, { w: cw }); scar(cf, -0.5, 1.22, -0.9, 1.33, { w: cw }); scar((a, y) => hf(a, y, 0.001), 0.35, 1.84, 0.95, 1.765, hd);
+  // the ledger's own mark on the tabard: ruled columns and a tally, in brass thread
+  const tb = (x, y) => [x, y, 0.2445 + 0.03 * ((1 - y) / 0.68)], th2 = (p, r = 0.0032) => B.add(M, tube(p, r, 4), { w: robeW(0.35), tint: BRASS, grime: 0.1 }); th2([tb(-0.07, 0.78), tb(0.07, 0.78), tb(0.07, 0.6), tb(-0.07, 0.6), tb(-0.07, 0.78)], 0.004); th2([tb(0.018, 0.78), tb(0.018, 0.6)]); for (let i = 0; i < 4; i++) { const y = 0.75 - i * 0.04; th2([tb(-0.055, y), tb(0.005 - 0.012 * (i % 2), y)]); if (i < 3) th2([tb(0.03, y), tb(0.055, y)]); }
   // crest: iron fin like a portcullis, reads from far away
   B.add(M, slab([[-0.17, 0], [-0.19, 0.13], [-0.135, 0.09], [-0.1, 0.2], [-0.05, 0.125], [0.0, 0.25], [0.05, 0.135], [0.1, 0.2], [0.125, 0.06], [0.13, -0.02], [0.0, 0.0]].reverse(), 0.024, 0.007), { ...hd, m: at(0, 1.865, 0.0), tint: BRASS });
   // tabard front and back, short torn mantle
@@ -35,8 +44,8 @@ export function warden(rig, mats) {
   cloth(B, 'cloth', (u, v) => { const a = PI + lerp(1.35, -1.35, u), r = lerp(0.235, 0.36, pow(v, 0.8)); return [sin(a) * r * 1.12, 1.5 - 0.72 * v + 0.0 * a, cos(a) * r * 0.92 - 0.02]; }, { nu: 30, nv: 14, folds: 6, amp: 0.024, torn: 0.22, w: cloakW, tint: [0.2, 0.17, 0.17], seed: 9 });
   // the ledger
   const L = { w: { hips: 0.65, thighL: 0.35 } }, lm = at(0.31, 0.79, -0.04, 0.06, 0.12, 0.1); B.add('leather', box(0.075, 0.27, 0.2, 0.012), { ...L, m: lm, tint: [1.5, 0.75, 0.5] }); B.add('cloth', box(0.055, 0.255, 0.192, 0.003), { ...L, m: lm.clone().multiply(at(0, 0, 0.009)), tint: 1.6 }); for (const y of [-0.115, 0.115]) for (const z of [-0.08, 0.085]) B.add(M, box(0.084, 0.05, 0.045, 0.008), { ...L, m: lm.clone().multiply(at(0, y, z)), tint: BRASS }); B.add(M, box(0.086, 0.035, 0.21, 0.006), { ...L, m: lm.clone().multiply(at(0, 0, 0.006)), tint: DARK });
-  for (const z of [-0.1, 0.04]) chain(B, M, [[0.215, 1.05, z], [0.27, 0.98, z], [0.31, 0.92, z]], { w: { hips: 1 }, tint: STEEL }); chain(B, M, [[0.19, 1.05, 0.1], [0.12, 0.96, 0.2], [0, 0.93, 0.225], [-0.12, 0.96, 0.2], [-0.19, 1.05, 0.1]], { w: { hips: 1 }, tint: BRASS, r: 0.014, t: 0.004 });
-  halberd(B); return B.finish('warden', mats, WARDEN.scale, { rig: { weapon: { kind: 'halberd', from: 0.05, to: WARDEN.len } } });
+  for (const z of [-0.1, 0.04]) chain(B, M, [[0.215, 1.05, z], [0.27, 0.98, z], [0.31, 0.92, z]], { w: { hips: 1 }, tint: STEEL }); chain(B, M, [[0.19, 1.05, 0.1], [0.12, 0.96, 0.235], [0, 0.93, 0.262], [-0.12, 0.96, 0.235], [-0.19, 1.05, 0.1]], { w: { hips: 1 }, tint: BRASS, r: 0.014, t: 0.004 });
+  halberd(B); return B.finish('warden', mats, WARDEN.scale, { rig: { post: humanMotion(rig, { scale: WARDEN.scale, m: 1.2, toe: 0.17, cloak: {}, robe: {}, head: 0.14 }), weapon: { kind: 'halberd', from: 0.05, to: WARDEN.len } } });
 }
 const floor3 = (i) => Math.floor(i / 3);
 function halberd(B) {

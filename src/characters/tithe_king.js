@@ -1,5 +1,6 @@
 // The Tithe King, 2.6 m plus crown: gilded ruined plate, one huge pauldron and one broken, a cape of coins, a crown grown into the helm, greatsword.
 import { V } from './rig.js';
+import { humanMotion } from './motion.js';
 import { Body, TAU, PI, abs, at, blade, box, bump, cos, grid, lathe, lerp, max, min, noise, oval, plate, pow, rand, sin, slab, spike, ss, table, tube, coin } from './geo.js';
 import { band, boot, chain, cloakW, cloth, coins, fist, harness, robeW, undersuit } from './parts.js';
 export const KING = { scale: 1.44, len: 2.05 };
@@ -16,7 +17,7 @@ export function tithe_king(rig, mats) {
   const paul = (S, sz, n, bite) => { for (let i = 0; i < n; i++) { const y0 = [-0.15, 0.015, 0.075, 0.135, 0.19][i] * sz, y1 = [0.05, 0.1, 0.16, 0.22, 0.265][i] * sz, r0 = [0.05, 0.155, 0.148, 0.138, 0.124][i] * sz, r1 = [0.165, 0.172, 0.163, 0.148, 0.128][i] * sz, side = S === 'L' ? -1 : 1; B.add(M, plate(18, i ? 2 : 7, (u, v) => { const t = lerp(-1.75, 1.75, u), a = (side * PI) / 2 + t * (side < 0 ? 1 : 1), jag = bite && i === n - 1 ? 0.06 * noise(u * 9, 2) : 0, r = lerp(r0, r1, i ? v : pow(v, 0.5)) + 0.022 * bump(t, 0.16), [x, z] = oval(a, r, r * 1.08, 0.9); return [x + 0.01 * -side, lerp(y0, y1 - jag, v), z]; }, { rim: 0.008, w: 0.014 }), { on: 'upperarm' + S, tint: i % 2 ? GILT : GILT2, ao: worn, w: { ['upperarm' + S]: 0.45 + i * 0.12, ['shoulder' + S]: 0.55 - i * 0.12 } }); } };
   paul('L', 1.22, 5); paul('R', 0.95, 2, true);
   for (let i = 0; i < 3; i++) B.add(M, slab([[-0.055, 0], [-0.075, 0.12 - i * 0.02], [-0.04, 0.24 - i * 0.045], [0.0, 0.17 - i * 0.03], [0.05, 0.27 - i * 0.05], [0.075, 0.1], [0.055, 0]], 0.014, 0.006), { m: at(0.215 + i * 0.06, 1.525 - i * 0.018, -0.02, -0.12, 0, -0.3 - i * 0.28), w: { shoulderL: 0.6, upperarmL: 0.4 }, tint: GILT });
-  for (let i = 0; i < 9; i++) { const t = lerp(-1.3, 1.3, i / 8), a = -PI / 2 + t, r = 0.212; B.add('gold', coin(0.024, 0.007, 10), { on: 'upperarmL', m: at(sin(a) * r + 0.01, 0.075, cos(a) * r * 1.06, 0, a), w: { upperarmL: 0.55, shoulderL: 0.45 }, tint: GOLD }); }
+  for (let i = 0; i < 9; i++) { const t = lerp(-1.3, 1.3, i / 8), a = -PI / 2 + t, r = 0.212; B.add('gold', coin(0.024, 0.007, 8), { on: 'upperarmL', m: at(sin(a) * r + 0.01, 0.075, cos(a) * r * 1.06, 0, a), w: { upperarmL: 0.55, shoulderL: 0.45 }, tint: GOLD }); }
   B.add('gold', tube([[0, 0, 0], [0.05, 0.06, 0.02], [0.03, 0.15, 0.0]], (t) => 0.012 * (1 - 0.8 * t), 5, { hard: true }), { on: 'upperarmR', m: at(0.1, 0, 0.02), w: { shoulderR: 1 }, tint: GILT2 });
   // faulds, tassets
   for (let i = 0; i < 3; i++) band(B, M, 'root', 1.085 - i * 0.055, 1.005 - i * 0.055, (t, a) => [0.166 + (i + t) * 0.022, 0.138 + (i + t) * 0.02], { nu: 32, nv: 1, mirror: false, tint: i % 2 ? GILT2 : GILT, w: { hips: 1 }, flip: true, rim: 0.006, e: 0.92 });
@@ -39,7 +40,7 @@ export function tithe_king(rig, mats) {
   // hanging tribute: strands from the belt, a loop across the chest, chains holding the cape
   const f = (p) => [p.x * 1.2, 0, max(p.z, 0.05)]; for (const x of [-0.17, -0.125, 0.125, 0.17, 0.08]) coins(B, 'gold', [[x, 1.07, 0.158], [x * 1.12, 0.96, 0.2], [x * 1.2, 0.96 - 0.16 - R() * 0.12, 0.235]], f, { r: 0.021, w: robeW(0.35), tint: 1.25, rnd: R }); coins(B, 'gold', [[-0.15, 1.46, 0.115], [-0.1, 1.29, 0.205], [0, 1.225, 0.222], [0.1, 1.29, 0.205], [0.15, 1.46, 0.115]], f, { r: 0.019, w: cw, tint: 1.25, rnd: R });
   chain(B, 'gold', [[-0.19, 1.49, 0.02], [-0.12, 1.43, 0.15], [0, 1.41, 0.195], [0.12, 1.43, 0.15], [0.19, 1.49, 0.02]], { r: 0.016, t: 0.0055, w: { chest: 1 }, tint: 1.3 });
-  sword(B); return B.finish('tithe_king', mats, KING.scale, { rig: { weapon: { kind: 'greatsword', from: 0.05, to: KING.len } } });
+  sword(B); return B.finish('tithe_king', mats, KING.scale, { rig: { post: humanMotion(rig, { scale: KING.scale, m: 1.15, cloak: { k: 55, d: 6 }, robe: {}, head: 0.13 }), weapon: { kind: 'greatsword', from: 0.05, to: KING.len } } });
 }
 function sword(B) {
   const s = { socket: 'weaponR' }, chipc = 0.022; B.add('metal', blade(0.2, 2.06, (v) => (v < 0.86 ? lerp(0.19, 0.155, v) : lerp(0.155, 0.004, pow((v - 0.86) / 0.14, 0.85))), (v) => lerp(0.04, 0.012, v), 34, { chip: chipc, seed: 4, fuller: 0.45 }), { ...s, tint: [1.15, 1.08, 1.0] });

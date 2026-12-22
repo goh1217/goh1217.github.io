@@ -1,6 +1,7 @@
 // Skinned character playback: crossfades, a masked upper-body layer, clip events and stride-synced locomotion.
 import * as THREE from 'three';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
+import { characterUrl } from '../characters/switch.js';
 import { approachAngle, clamp, smoothstep } from './util.js';
 const LOWER = /^(root|hips|thigh|shin|foot|toe|cloak|robe)/i;
 
@@ -11,7 +12,7 @@ export class CharacterAnimator {
     this.bones = {}; this.clips = {}; this.base = []; this.upper = []; this.events = []; this.loco = null; this.current = null; this.phase = 0;
     this.model.traverse((o) => { if (o.name) this.bones[o.name] ??= o; if (o.isMesh) { o.castShadow = o.receiveShadow = shadows; if (o.isSkinnedMesh) o.frustumCulled = false; } });
     // gltf.rig comes from JS-built characters: stride = body scale, own = brings all its clips, adapt/alias = retarget shared clips
-    const rig = gltf.rig || {}; this.strideScale = rig.stride || 1; this.weapon = rig.weapon || null; if (rig.meta) this.meta = rig.own ? rig.meta : { ...this.meta, ...rig.meta };
+    const rig = gltf.rig || {}; this.strideScale = rig.stride || 1; this.weapon = rig.weapon || null; this.post = rig.post?.(this) || null; if (rig.meta) this.meta = rig.own ? rig.meta : { ...this.meta, ...rig.meta };
     for (const src of rig.own ? [gltf] : [gltf, ...clips]) for (const c of src.animations || src) this.addClip(rig.adapt ? rig.adapt(c) : c);
     if (rig.alias) { this.meta = { ...this.meta }; for (const [a, b] of Object.entries(rig.alias)) if (this.clips[b]) { this.clips[a] = new THREE.AnimationClip(a, this.clips[b].duration, this.clips[b].tracks); this.meta[a] = this.meta[b]; } }
   }
@@ -79,7 +80,7 @@ export class CharacterAnimator {
     }
     const sum = this.base.reduce((s, e) => s + e.w, 0) || 1; for (const e of this.base) e.action.weight = e.w / sum;
     for (const e of this.upper) { const b = Math.min(smoothstep(0, 1, e.w), 0.9995); e.action.weight = b / (1 - b); } // mixer averages by weight, so this gives a true override
-    this.mixer.update(0);
+    this.post?.before(); this.mixer.update(0); this.post?.after(dt); // soles, fallen bodies, cloth and chain lag
   }
   /** Turn the root towards a yaw at up to `rate` rad/s. */
   face(yaw, dt, rate = 12) { this.root.rotation.y = approachAngle(this.root.rotation.y, yaw, rate * dt); }
@@ -90,8 +91,8 @@ export class CharacterAnimator {
   dispose() { this.mixer.stopAllAction(); this.mixer.uncacheRoot(this.model); this.root.removeFromParent(); }
 }
 /** Loads /realms/characters/<id>.glb with the shared clip set. Resolves to a new CharacterAnimator. Add characterAssets(id) to realm.assets to preload. */
-export async function loadCharacter(ctx, id, opts = {}) {
-  const [g, a, m] = await Promise.all([ctx.assets.gltf(`/realms/characters/${id}.glb`), ctx.assets.gltf('/realms/characters/anims.glb').catch(() => null), ctx.assets.json('/realms/characters/anims.json').catch(() => ({}))]);
+export async function loadCharacter(ctx, id, { variant = null, ...opts } = {}) {
+  const [g, a, m] = await Promise.all([ctx.assets.gltf(characterUrl(id, variant)), ctx.assets.gltf('/realms/characters/anims.glb').catch(() => null), ctx.assets.json('/realms/characters/anims.json').catch(() => ({}))]);
   return new CharacterAnimator(g, { clips: a ? [a] : [], meta: m, ...opts });
 }
-export const characterAssets = (...ids) => [...ids.map((i) => `/realms/characters/${i}.glb`), '/realms/characters/anims.glb', '/realms/characters/anims.json'];
+export const characterAssets = (...ids) => [...ids.map((i) => characterUrl(i)), '/realms/characters/anims.glb', '/realms/characters/anims.json'];

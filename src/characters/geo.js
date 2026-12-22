@@ -77,6 +77,8 @@ export class Body {
     if (g.hard) { let k2 = 0; for (let i = 0; i < I.length; i += 3) for (let j = 0; j < 3; j++) { push(I[i + j], F[i / 3]); B.i.push(base + k2++); } } else { P.forEach((_, i) => push(i, N[i])); for (const x of I) B.i.push(base + x); }
   }
   #geo(B, skin) { const g = new THREE.BufferGeometry(), A = (n, a, s) => g.setAttribute(n, new THREE.Float32BufferAttribute(a, s)); A('position', B.p, 3); A('normal', B.n, 3); A('uv', B.uv, 2); A('color', B.c, 3); if (skin) { g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(B.si, 4)); A('skinWeight', B.sw, 4); } g.setIndex(B.i); g.computeBoundingSphere(); return g; }
+  /** Skin the parts to bones that already exist (same names, same rest pose, metres). */
+  graft(bones, parent, mats, name) { const n = this.rig.names, list = n.map((k) => bones[k] || bones.root), sk = new THREE.Skeleton(list, n.map((k) => this.rig.M[bones[k] ? k : 'root'].clone().invert())); for (const [k, B] of this.b) { const m = new THREE.SkinnedMesh(this.#geo(B, true), mats[k]); m.name = `${name}_${k}`; parent.add(m); m.updateMatrixWorld(true); m.bind(sk, new THREE.Matrix4()); m.normalizeSkinWeights(); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; } }
   /** -> {scene, animations, rig} shaped like a parsed gltf */
   finish(name, mats, scale = 1, extra = {}) {
     const { root, bones, skeleton } = this.rig.build(scale), scene = new THREE.Group(); scene.name = name; scene.add(root); const M = (k) => { if (!mats[k]) throw new Error(`${name}: no material ${k}`); return mats[k]; };

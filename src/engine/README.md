@@ -99,6 +99,8 @@ Bone hurtboxes: `hurt:[{ bone, a:[0,0,0], b:[0,.3,0], r:.18, part:'head', mult:1
 ```js
 assets: [...characterAssets('wayfarer', 'hollow')]                      // glb files + shared anims
 const a = await loadCharacter(ctx, 'hollow');  scene.add(a.root);          // new instance each call
+await loadCharacter(ctx, 'hollow', { variant: 'hood' });                  // hollow looks: 'helmet' (kettle hat, padded coif) | 'hood' (cowl, mantle) | 'broken' (half cuirass, split mask); omit = as sculpted
+// same thing as a url: ctx.assets.gltf(characterUrl('hollow', 'hood')); preload: characterAssets('hollow', 'hollow:hood')
 a.locomotion({ x, z }, { walk:1.9, run:5, sprint:7.2 });                   // every tick with character-space velocity; feet match ground speed
 a.play('attack1', { fade:.1, speed:1, onEnd });  a.play('drink', { layer:'upper', hold:false });  a.stopUpper();
 const [s, e] = a.window('attack1');  a.onEvent('attack1', s, () => blade.begin(atk));  a.onFootstep = (foot, speed) => {};

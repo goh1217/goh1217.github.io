@@ -10,6 +10,7 @@ export { NavGrid, PathFollower } from './nav.js';
 export { ThirdPersonCamera, FirstPersonCamera, CameraShake, forwardFrom } from './camera.js';
 export { CombatActor, WeaponSweep, Projectiles, arcHit } from './combat.js';
 export { CharacterAnimator, loadCharacter, characterAssets } from './animator.js';
+export { characterUrl } from '../characters/switch.js';
 export { Atmosphere, Sky, FollowSun, patchFog, FOG_GLSL, atmosphereUniforms } from './atmosphere.js';
 export { RenderPipeline, TIERS, DEFAULT_GRADE } from './render.js';
 export { FX } from './fx.js';

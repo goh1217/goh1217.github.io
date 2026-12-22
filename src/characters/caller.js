@@ -1,5 +1,6 @@
 // The Caller, 2.4 m: a drowned operator with arms to its knees, bound in telephone cord, a handset grown where the face should be. Uses the CALLER proportions the lurk_* clips were made for.
 import { V } from './rig.js';
+import { humanMotion } from './motion.js';
 import { Body, TAU, PI, abs, at, bump, cos, grid, lathe, lerp, max, min, noise, oval, plate, pow, rand, sin, ss, table, tube, box } from './geo.js';
 import { cloth } from './parts.js';
 export const CALLER_SIZE = { scale: 1.04 };
@@ -25,7 +26,7 @@ export function caller(rig, mats) {
   const cw = B.near(['spine', 'chest', 'hips'], 6); cloth(B, 'cloth', (u, v) => { const a = PI + lerp(2.45, -2.45, u), y = lerp(1.865, 1.26, v), [rx, rz, zc] = TB(y), k = ss(0, 0.16, v), [x, z] = oval(a, rx + 0.02 + 0.02 * k + 0.02 * v, rz + 0.018 + 0.015 * v, 0.92); return [x, y, z + zc]; }, { nu: 34, nv: 18, folds: 5, amp: 0.008, torn: 0.05, w: cw, tint: SUIT, seed: 3 });
   for (const s of [1, -1]) cloth(B, 'cloth', (u, v) => { const a = PI - s * lerp(0.06, 1.25, s > 0 ? u : 1 - u), y = lerp(1.32, 0.52, v), r = lerp(0.12, 0.2, v), [x, z] = oval(a, r + 0.03, r); return [x, y, z - 0.03 * v]; }, { nu: 12, nv: 14, folds: 2, amp: 0.018, torn: 0.35, w: (p) => { const k = ss(1.25, 0.85, p.y) * 0.5, side = p.x > 0 ? 'thighL' : 'thighR'; return { hips: 1 - k, [side]: k }; }, tint: SUIT, seed: 8 + s });
   B.add('cloth', lathe([[0.001, -0.055], [0.036, -0.05], [0.058, -0.03], [0.068, 0.01], [0.07, 0.06], [0.067, 0.12]], 18), { on: 'upperarmL', mirror: true, w: { shoulderL: 0.45, upperarmL: 0.55 }, tint: SUIT });
-  head(B, H); cords(B, rig, body, TW); return B.finish('caller', mats, CALLER_SIZE.scale);
+  head(B, H); cords(B, rig, body, TW); return B.finish('caller', mats, CALLER_SIZE.scale, { rig: { post: humanMotion(rig, { scale: CALLER_SIZE.scale, m: 0.7, toe: 0.21, heel: -0.08, cords: {} }) } });
 }
 function head(B) {
   const w = { head: 1 }, hc = [0, 2.1, 0.0]; // a narrow skull with a hollow front, the handset stands upright in the hollow
