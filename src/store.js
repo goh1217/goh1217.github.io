@@ -2,10 +2,12 @@ import { create } from 'zustand';
 import { NPCS } from './config/world.js';
 import { HORROR, SEALS } from './config/horror.js';
 
+import { FINALE } from './hub/state.js';
+
 const npcById = Object.fromEntries(NPCS.map((n) => [n.id, n]));
 
 function nodeOf(npcId, nodeId) {
-  return npcById[npcId]?.dialogue?.[nodeId];
+  return npcById[npcId]?.dialogue?.[nodeId] ?? FINALE[npcId]?.[nodeId];
 }
 
 export const useGame = create((set, get) => ({
@@ -80,9 +82,9 @@ export const useGame = create((set, get) => ({
 
   inDialogue: () => get().activeNpcId !== null || get().panel !== null,
 
-  startDialogue: (npcId) => {
+  startDialogue: (npcId, nodeId = 'start') => {
     if (get().activeNpcId || get().panel) return;
-    set({ activeNpcId: npcId, nodeId: 'start', lineIndex: 0, nearbyNpcId: npcId });
+    set({ activeNpcId: npcId, nodeId, lineIndex: 0, nearbyNpcId: npcId });
   },
 
   // Advance one line; when lines run out, resolve the node (unless it offers choices).
@@ -127,6 +129,13 @@ export const useGame = create((set, get) => ({
       nodeId: null,
       lineIndex: 0,
     })),
+
+  // ---- the new hub (src/hub). hub: null outside it; gate: the portal card on screen
+  hub: null,
+  gate: null,
+  setHub: (hub) => set({ hub }),
+  setGate: (gate) => set({ gate }),
+  pickGate: (sel) => set((s) => (s.gate ? { gate: { ...s.gate, sel: (sel + s.gate.difficulties.length) % (s.gate.difficulties.length || 1) } } : s)),
 
   openPanel: (panel) => set({ panel }),
   closePanel: () => set({ panel: null }),

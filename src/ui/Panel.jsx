@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { useGame } from '../store.js';
 import { PROJECTS, SKILLS, PROFILE, EDUCATION, ACHIEVEMENTS } from '../data/portfolio.js';
 
@@ -105,15 +105,46 @@ function ContactPanel() {
   );
 }
 
+function MenuPanel({ open }) {
+  const items = [
+    ['about', 'About and education', PROFILE.tagline],
+    ...Object.entries(PROJECTS).map(([id, p]) => [`project:${id}`, p.title.split(' — ')[0], p.title.split(' — ')[1] || p.blurb]),
+    ['achievements', 'Achievements', 'Hackathons and academic record'],
+    ['skills', 'Skills and tech stack', Object.keys(SKILLS).slice(0, 5).join(', ')],
+    ['contact', 'Contact and CV', PROFILE.email],
+  ];
+  return (
+    <>
+      <h2>Portfolio</h2>
+      <p className="panel-blurb">{PROFILE.name}. Everything is open from the start; the realms are for fun.</p>
+      <div className="menu-list">
+        {items.map(([id, title, note]) => <button key={id} onClick={() => open(id)}><strong>{title}</strong><span>{note}</span></button>)}
+      </div>
+    </>
+  );
+}
+
 export default function Panel() {
   const panel = useGame((s) => s.panel);
   const closePanel = useGame((s) => s.closePanel);
+  const openPanel = useGame((s) => s.openPanel);
+  const card = useRef(null);
+  const fromMenu = useRef(false);
+  useEffect(() => {
+    if (panel === 'menu') fromMenu.current = true;
+    if (!panel) { fromMenu.current = false; return; }
+    const before = document.activeElement;
+    card.current?.focus({ preventScroll: true });
+    if (card.current) card.current.scrollTop = 0;
+    return () => before?.isConnected && before.focus?.({ preventScroll: true });
+  }, [panel]);
   if (!panel) return null;
 
   let body = null;
-  if (panel.startsWith('project:')) {
+  if (panel === 'menu') body = <MenuPanel open={openPanel} />;
+  else if (panel.startsWith('project:')) {
     const key = panel.split(':')[1];
-    body = <ProjectPanel project={PROJECTS[key]} />;
+    body = PROJECTS[key] ? <ProjectPanel project={PROJECTS[key]} /> : <MenuPanel open={openPanel} />;
   } else if (panel === 'skills') body = <SkillsPanel />;
   else if (panel === 'contact') body = <ContactPanel />;
   else if (panel === 'about') body = <AboutPanel />;
@@ -121,7 +152,8 @@ export default function Panel() {
 
   return (
     <div className="panel-overlay" onClick={closePanel}>
-      <div className="panel-card" onClick={(e) => e.stopPropagation()}>
+      <div className="panel-card" ref={card} tabIndex={-1} role="dialog" aria-modal="true" aria-label="Portfolio" onClick={(e) => e.stopPropagation()}>
+        {fromMenu.current && panel !== 'menu' && <button className="panel-back" onClick={() => openPanel('menu')}>All sections</button>}
         <button className="panel-close" onClick={closePanel} aria-label="Close">
           ✕
         </button>

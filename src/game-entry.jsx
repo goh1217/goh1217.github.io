@@ -15,15 +15,15 @@ function Game({ onReady, App }) {
   return <App />;
 }
 
-// ?realm=<id> boots the realm engine directly; without it the current game loads as before.
+// Opens the Archive (src/hub). ?realm=<id> goes straight to one realm; ?classic=1 opens the earlier village and manor.
 export function mountGame(onReady, onError) {
   const element = document.getElementById('root');
-  const realm = new URLSearchParams(window.location.search).get('realm');
+  const query = new URLSearchParams(window.location.search);
   let unmount = () => {};
   (async () => {
-    if (realm) {
-      const { mountRealms } = await import('./engine/boot.jsx');
-      ({ unmount } = mountRealms(element, { id: realm }));
+    if (query.get('classic') !== '1') {
+      const { mountRealms } = await import('./hub/mount.jsx');
+      ({ unmount } = mountRealms(element, { id: query.get('realm') || 'hub' }));
       onReady();
       return;
     }

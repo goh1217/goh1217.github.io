@@ -1,7 +1,7 @@
 // Procedural geometry kit for the Archive (started from the Cinderfall kit; kept separate so either side can change).
 import * as THREE from 'three';
 import { noise1, smoothstep } from '../engine/index.js';
-export const TILE = { flagstone: 2.4, stone_blocks: 2, marble_tiles: 2, wood_dark: 1, gold_tarnished: 0.8, rock_cliff: 3, leather_worn: 0.5 };
+export const TILE = { flagstone: 2.4, stone_blocks: 2, marble_tiles: 2, stone_plain: 1.5, wood_dark: 1, gold_tarnished: 0.8, rock_cliff: 3, leather_worn: 0.5 };
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 
 // ------------------------------------------------------------------ geometry helpers (all return non-indexed geometry with position+normal)

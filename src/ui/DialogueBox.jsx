@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useGame } from '../store.js';
 import { npcById, nodeOf } from '../store.js';
 
@@ -35,7 +35,21 @@ export default function DialogueBox() {
     return () => clearInterval(id);
   }, [activeNpcId, nodeId, lineIndex, fullLine, node]);
 
-  if (!npc || !node) return null;
+  // The hub drives this from any device: 'dialogue' events carry 'advance', 'up' or 'down'. Number keys pick directly.
+  const [sel, setSel] = useState(0);
+  const act = useRef(null);
+  useEffect(() => setSel(0), [nodeId, activeNpcId]);
+  useEffect(() => {
+    const onAct = (e) => act.current?.(e.detail);
+    const onKey = (e) => { const n = e.code.match(/^Digit([1-9])$/); if (n && !useGame.getState().panel) act.current?.(+n[1] - 1); };
+    window.addEventListener('dialogue', onAct);
+    window.addEventListener('keydown', onKey);
+    return () => { window.removeEventListener('dialogue', onAct); window.removeEventListener('keydown', onKey); };
+  }, []);
+
+  const paused = useGame((s) => s.hub?.paused);
+  act.current = null;
+  if (!npc || !node || paused) return null;
 
   const onBoxClick = () => {
     if (!done) {
@@ -48,10 +62,16 @@ export default function DialogueBox() {
     advance();
   };
 
+  act.current = (what) => {
+    const n = showChoices ? node.choices.length : 0;
+    if (typeof what === 'number') { if (what < n) choose(node.choices[what].next); } else if (what === 'advance') n ? choose(node.choices[sel].next) : onBoxClick();
+    else if (n) setSel((sel + (what === 'down' ? 1 : n - 1)) % n);
+  };
+
   return (
     <div className="dialogue-wrap">
       <div className="dialogue-box" onClick={onBoxClick}>
-        <div className="dialogue-name" style={{ color: npc.accent }}>
+        <div className="dialogue-name" style={{ color: `color-mix(in srgb, ${npc.accent} 55%, #fff)` }}>
           {npc.name}
         </div>
         <div className="dialogue-text">{typed}</div>
@@ -61,7 +81,7 @@ export default function DialogueBox() {
             {node.choices.map((c, i) => (
               <button
                 key={i}
-                className="choice-btn"
+                className={`choice-btn ${i === sel ? 'sel' : ''}`}
                 onClick={(e) => {
                   e.stopPropagation();
                   choose(c.next);
@@ -72,7 +92,7 @@ export default function DialogueBox() {
             ))}
           </div>
         ) : (
-          <div className="dialogue-hint">{done ? '▶ Click / press E' : '…'}</div>
+          <div className="dialogue-hint">{done ? 'Continue: E, click or tap' : '…'}</div>
         )}
       </div>
     </div>
