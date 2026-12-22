@@ -144,7 +144,7 @@ export const LIGHTS = [
 ];
 export const SPAWN = { x: 0, y: G, z: 7.6, yaw: 0 };            // just inside the front door, facing north
 export const FINALE = {
-  ember: { x: 8.5, y: U + 1.15, z: -8.95, use: [8.5, -8.0] }, spawnCaller: { x: -9.6, y: U, z: -0.5 },
+  ember: { x: 8.5, y: U + 1.15, z: -8.95, use: [8.5, -8.0] }, spawnCaller: { x: 10, y: U, z: 3.0 },
   /** nav blockers once the ember is taken: boxes [cx,cy,cz,w,h,d]. Stairs fall, doors jam, one arch is choked with cord. */
   blocks: [{ id: 'stairs', box: [3.07, 2.9, 3.4, 1.7, 3.2, 1.6] }, { id: 'jam_hall', box: [-4.5, 1.1, -2, 1.1, 2.3, 0.34] }, { id: 'jam_kitchen', box: [-5.4, 1.1, -2.78, 0.34, 2.3, 1.0] }, { id: 'cords', box: [5, C + 1.05, -8.4, 0.4, 2.1, 1.6] }, { id: 'glass', box: [5, 1.1, -7.2, 0.34, 2.3, 1.05] }, { id: 'library', box: [10, 1.1, 1, 1.05, 2.3, 0.34] }],
   route: [[8.5, U, -3.2], [8.5, U, -0.6], [-2.85, U, -0.8], [-2.85, U, -8.9], [-4.5, U, -9.2], [-4.5, G, -3.0], [-2.85, G, -2.9], [-2.85, C, -9.2], [-0.9, C, -9.1], [3.2, C, -8.8], [3.4, C, -3.2], [6.0, C, -4.2], [6.2, C, -8.8], [11.1, C, -9.2], [11.1, G, -2.9], [9.4, G, -2.9], [7.5, G, -2.8], [7.4, G, -0.5], [-0.4, G, -0.4], [-1.4, G, 3.0], [0, G, 8.2]],

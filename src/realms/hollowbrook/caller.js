@@ -19,7 +19,7 @@ const EYE = 1.95;
 
 export class Caller {
   constructor(sim) {
-    this.sim = sim; this.body = sim.world.createBody({ radius: 0.3, height: 1.95, solid: false }); this.pos = this.body.position; this.follow = new PathFollower(sim.nav, { repath: 0.35, stop: 0.45, reach: 0.3 });
+    this.sim = sim; this.body = sim.world.createBody({ radius: 0.3, height: 1.95, solid: false }); this.pos = this.body.position; this.follow = new PathFollower(sim.nav, { repath: 0.35, stop: 0.45, reach: 0.3 }); this.follow.t = 0; // no Math.random in a run: a seed replays exactly
     this.stops = PATROL.map((p, i) => ({ i, p: V(p.x, p.y, p.z), room: roomAt(p.x, p.y + 1, p.z), seen: -60 - i })); this.set('dormant'); this.yaw = 0; this.head = 0; this.speed = 0; this.detect = 0; this.menace = 0; this.lonely = 0; this.relief = 0; this.goal = V(); this.lastSeen = V(); this.lastVel = V(); this.lostT = 99; this.sees = false; this.senseT = 0; this.stuckT = 0; this.stunResist = 0; this.deaf = 0; this.anger = 0; this.rooms = new Set(); this.visited = {}; this.pose = 'idle'; this.close = 0; this.watch = V(); this.watchT = 0;
   }
   get tune() { return TUNE[this.sim.difficulty] || TUNE.standard; }

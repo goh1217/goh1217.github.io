@@ -10,7 +10,10 @@ export class CharacterAnimator {
     this.root = new THREE.Group(); this.model = clone ? cloneSkinned(gltf.scene) : gltf.scene; this.root.add(this.model); this.mixer = new THREE.AnimationMixer(this.model); this.meta = meta.clips || meta;
     this.bones = {}; this.clips = {}; this.base = []; this.upper = []; this.events = []; this.loco = null; this.current = null; this.phase = 0;
     this.model.traverse((o) => { if (o.name) this.bones[o.name] ??= o; if (o.isMesh) { o.castShadow = o.receiveShadow = shadows; if (o.isSkinnedMesh) o.frustumCulled = false; } });
-    for (const src of [gltf, ...clips]) for (const c of src.animations || src) this.addClip(c);
+    // gltf.rig comes from JS-built characters: stride = body scale, own = brings all its clips, adapt/alias = retarget shared clips
+    const rig = gltf.rig || {}; this.strideScale = rig.stride || 1; this.weapon = rig.weapon || null; if (rig.meta) this.meta = rig.own ? rig.meta : { ...this.meta, ...rig.meta };
+    for (const src of rig.own ? [gltf] : [gltf, ...clips]) for (const c of src.animations || src) this.addClip(rig.adapt ? rig.adapt(c) : c);
+    if (rig.alias) { this.meta = { ...this.meta }; for (const [a, b] of Object.entries(rig.alias)) if (this.clips[b]) { this.clips[a] = new THREE.AnimationClip(a, this.clips[b].duration, this.clips[b].tracks); this.meta[a] = this.meta[b]; } }
   }
   addClip(c) { const tracks = c.tracks.filter((t) => this.bones[THREE.PropertyBinding.parseTrackName(t.name).nodeName]); this.clips[c.name] = tracks.length === c.tracks.length ? c : new THREE.AnimationClip(c.name, c.duration, tracks); }
   has(name) { return !!this.clips[name]; }
@@ -59,7 +62,7 @@ export class CharacterAnimator {
     // locomotion phase: advance by distance over stride so feet never skate
     if (this.loco) {
       let stride = 0, tot = 0; for (const [k, e] of Object.entries(this.loco.set)) if (k !== 'idle' && e.w > 0) { const d = this.meta[e.name]?.stride || { walk: 1.5, run: 2.6, sprint: 3.4, strafeL: 1.4, strafeR: 1.4 }[k]; stride += d * e.w; tot += e.w; }
-      if (tot > 0.01) { const p0 = this.phase; this.phase += clamp((this.loco.speed * dt) / (stride / tot), 0, 0.2) * this.loco.dir; if (Math.floor(p0 * 2) !== Math.floor(this.phase * 2) && this.loco.speed > 0.4) this.onFootstep?.(Math.floor(this.phase * 2) & 1, this.loco.speed); }
+      if (tot > 0.01) { const p0 = this.phase; this.phase += clamp((this.loco.speed * dt) / ((stride / tot) * this.strideScale), 0, 0.2) * this.loco.dir; if (Math.floor(p0 * 2) !== Math.floor(this.phase * 2) && this.loco.speed > 0.4) this.onFootstep?.(Math.floor(this.phase * 2) & 1, this.loco.speed); }
     }
     for (const list of [this.base, this.upper]) {
       for (let i = list.length - 1; i >= 0; i--) {

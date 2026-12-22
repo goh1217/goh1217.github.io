@@ -7,7 +7,7 @@ import { HIDES, PATROL, ROOMS, roomAt, FINALE, U } from './layout.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), _a = V();
 export class Bot {
   /** skill 0..1: how often it notices a tell, reacts to danger in time and holds its breath */
-  constructor(sim, { skill = 0.75, seed = 7, doubt = 0.05, explore = true } = {}) { Object.assign(this, { sim, skill, doubt, explore }); this.r = rng(seed * 7919 + 13); this.f = new PathFollower(sim.nav, { repath: 0.4, stop: 0.3, reach: 0.28 }); this.yaw = 0; this.pitch = 0; this.cool = 0; this.mode = ''; this.learn = {}; this.think = 0; this.fear = 0; this.goal = null; this.seenAt = -99; this.offs = [sim.on('line', (l) => this.#line(l)), sim.on('answer', () => { this.verdict = null; this.askAt = this.r() < 0.45; this.lineN = 0; }), sim.on('restored', () => { this.goal = null; this.f.clear(); this.fear = 0; this.flee = null; })]; this.stopT = 0; }
+  constructor(sim, { skill = 0.75, seed = 7, doubt = 0.05, explore = true } = {}) { Object.assign(this, { sim, skill, doubt, explore }); this.r = rng(seed * 7919 + 13); this.f = new PathFollower(sim.nav, { repath: 0.4, stop: 0.3, reach: 0.28 }); this.f.t = 0; this.yaw = 0; this.pitch = 0; this.cool = 0; this.mode = ''; this.learn = {}; this.think = 0; this.fear = 0; this.goal = null; this.seenAt = -99; this.offs = [sim.on('line', (l) => this.#line(l)), sim.on('answer', () => { this.verdict = null; this.askAt = this.r() < 0.45; this.lineN = 0; }), sim.on('restored', () => { this.goal = null; this.f.clear(); this.fear = 0; this.flee = null; })]; this.stopT = 0; }
   dispose() { this.offs.forEach((f) => f()); }
   #line(l) {
     const s = l.s, tells = []; if (l.tell) tells.push(l.tell); if (s.hum && this.lineN === 0) tells.push('hum'); this.lineN++; const k = this.skill;
@@ -19,8 +19,9 @@ export class Bot {
     if (sim.caught || sim.over) return c; const T = this.#danger(dt);
     if (sim.finale) return this.#escape(dt, c); if (sim.call) return this.#talk(dt, c, T); if (P.hide) return this.#hidden(dt, c); if (this.flee || T) { const q = this.#run(dt, c, T); if (q) return q; }
     if (sim.focus && !['bells', 'clock', 'dolls', 'jacks'].includes(this.doing)) { c.x = 1; return c; } if (!P.light && this.cool < 0) { c.light = true; this.cool = 0.4; }
-    if (sim.ringing) { this.doing = 'ring'; const p = sim.ringing.phone; return this.#use(dt, c, p.use, p.at, 'phone', sim.phase === 'prologue' ? 0 : 1); }
-    const it = sim.items.find((i) => !i.taken && i.room === P.room && (i.kind === 'note' || P.oil < 72)); if (it && !(it.skip > sim.time)) { this.itemT = (this.itemT || 0) + dt; if (this.itemT > 9) { it.skip = sim.time + 60; this.itemT = 0; } this.doing = 'item'; return this.#use(dt, c, it.at, it.at, it.kind); } this.itemT = 0;
+    if (sim.ringing) { const r = sim.ringing, due = ['clock', 'bells', 'dolls'].some((k) => !sim.seals[k].solved && sim.known(k)); if (this.ringSeen !== r) { this.ringSeen = r; this.skip = sim.callN > 2 && r.phone.room !== P.room && (sim.phase === 'exchange' || sim.allKnown ? this.r() < 0.9 : due && this.r() < 0.6); } }
+    if (sim.ringing && !this.skip) { this.doing = 'ring'; const p = sim.ringing.phone; return this.#use(dt, c, p.use, p.at, 'phone', sim.phase === 'prologue' ? 0 : 1); }
+    const it = sim.items.find((i) => !i.taken && i.room === P.room && (i.kind === 'note' || P.oil < 72)); if (it && !(it.skip > sim.time)) { this.itemT = (this.itemT || 0) + dt; if (this.itemOf !== it) { this.itemOf = it; this.itemT = 0; } if (this.itemT > 9) { it.skip = sim.time + 60; this.itemT = 0; } this.doing = 'item'; return this.#use(dt, c, it.at, it.at, it.kind); }
     const cd = sim.candles.find((q) => q.room === P.room); if (cd && sim.time - (this.saved ?? -200) > 100 && !['hunt', 'summon', 'search'].includes(C.state)) { this.doing = 'candle'; const before = cd.last; const q = this.#use(dt, c, cd.at, cd.at, 'candle'); if (sim.hot?.kind === 'candle' && q.use) this.saved = sim.time; void before; return q; }
     if (sim.phase === 'exchange') return this.#exchange(dt, c);
     for (const k of ['clock', 'bells', 'dolls']) { const s = sim.seals[k]; if (!s.solved && sim.known(k)) return this.#solve(dt, c, s); }
@@ -55,7 +56,13 @@ export class Bot {
   #use(dt, c, at, look, kind, hurry = 0) {
     const { sim } = this, P = sim.player, near = Math.hypot(at.x - P.pos.x, at.z - P.pos.z) < 1.35 && Math.abs(at.y - P.pos.y) < 2; if (hurry && P.stamina > 0.5 && sim.caller.dist > 12 && sim.ringing?.t > 18) c.sprint = true;
     if (near && this.sim.world.lineOfSight(_a.copy(P.pos).setY(P.pos.y + 1.5), V(look.x, look.y + 0.12, look.z)) || Math.hypot(at.x - P.pos.x, at.z - P.pos.z) < 0.5) { const off = this.#look(dt, look, c); if (sim.hot?.kind === kind && off < 0.5 && this.cool < 0) { c.use = true; this.cool = 0.45; } else if (off < 0.3 && sim.hot?.kind !== kind) { c.x = (look.x - P.pos.x) * 0.5; c.z = (look.z - P.pos.z) * 0.5; } return c; }
-    const n = sim.nav.nearest(at); this.#walk(dt, c, n >= 0 ? sim.nav.point(n, V()) : at); return c;
+    this.#walk(dt, c, this.#stand(at)); return c;
+  }
+  /** Floor within arm's reach of a thing, on its own side of the wall */
+  #stand(at) {
+    if (this.standAt === at) return this.standP; const { nav } = this.sim, room = roomAt(at.x, at.y + 0.1, at.z); let best = at, bd = 1e9;
+    for (const r of [0, 0.5, 0.8, 1.1]) for (let k = 0; k < 8; k++) { const n = nav.nearest(_a.set(at.x + Math.sin(k * 0.785) * r, at.y - 0.6, at.z + Math.cos(k * 0.785) * r), 1); if (n < 0) continue; const p = nav.point(n, V()), d = Math.hypot(p.x - at.x, p.z - at.z) + Math.abs(p.y + 0.7 - at.y); if (roomAt(p.x, p.y + 0.5, p.z) === room && d < bd) { bd = d; best = p; } }
+    this.standAt = at; return (this.standP = best);
   }
   #aimAt(dt, c, s, i, n, span) { const lat = ((i + 0.5) / n - 0.5) * span, p = V(s.at.x + s.front[1] * lat, s.at.y, s.at.z - s.front[0] * lat); return this.#look(dt, p, c, 5); }
   #solve(dt, c, s) {
@@ -67,7 +74,10 @@ export class Bot {
     if (this.jackPick === undefined) { const good = sim.jacks.findIndex((j) => j.truth), alive = sim.jacks.map((j, i) => i).filter((i) => !sim.jacks[i].dead); this.jackPick = this.r() < 0.6 + this.skill * 0.35 ? good : alive[Math.floor(this.r() * alive.length)]; this.cool = 7; this.scan = 0; }
     if (this.cool > 0) { this.scan += dt; this.#aimAt(dt, c, sim.focus, Math.min(2, Math.floor(this.scan / 2.3)), 3, 1.5); return c; } this.#aimAt(dt, c, sim.focus, this.jackPick, 3, 1.5); if (sim.focus.aim === this.jackPick) { c.use = true; this.cool = 0.5; } return c;
   }
-  #escape(dt, c) { const { sim } = this, P = sim.player, goal = V(0, 0, 8.1); if (sim.hot?.kind === 'exit') { c.yaw = this.yaw; c.useHeld = true; return c; } if (Math.hypot(P.pos.x, P.pos.z - 9) < 1.5 && Math.abs(P.pos.y) < 1) { this.#look(dt, V(0, 1.2, 9), c, 8); return c; } this.#walk(dt, c, goal); c.sprint = this.r() < 0.6 + this.skill * 0.39; return c; }
+  #escape(dt, c) {
+    const { sim } = this, P = sim.player, C = sim.caller, goal = V(0, 0, 8.1), end = P.room === 'foyer' && P.pos.z > 5.5;
+    if (sim.finale.flares > 0 && C.state === 'chase' && C.dist < (end ? 5.5 : 2.4) && !(this.aimT < -1) && this.r() < 0.02 + this.skill * 0.12) this.aimT = 0.9; this.aimT = (this.aimT || 0) - dt; if (this.aimT > 0) { const y = Math.atan2(-(C.pos.x - P.pos.x), -(C.pos.z - P.pos.z)); this.yaw = c.yaw = approachAngle(this.yaw, y, 9 * dt); if (Math.abs(wrapAngle(y - this.yaw)) < 0.35) { c.flare = true; this.aimT = 0; } return c; } if (this.aimT < -2) this.aimT = 0;
+    if (sim.hot?.kind === 'exit') { c.yaw = this.yaw; c.useHeld = true; return c; } if (Math.hypot(P.pos.x, P.pos.z - 9) < 1.5 && Math.abs(P.pos.y) < 1) { this.#look(dt, V(0, 1.2, 9), c, 8); return c; } this.#walk(dt, c, goal); c.sprint = this.r() < 0.6 + this.skill * 0.39; return c; }
 }
 /** Play one run to the end. Returns the balance numbers. */
 export function playRun(sim, { bot = {}, dt = 1 / 60, limit = 2700, watch = null } = {}) {
@@ -75,4 +85,4 @@ export function playRun(sim, { bot = {}, dt = 1 / 60, limit = 2700, watch = null
   while (t < limit && !sim.won) { if (sim.over && !sim.won) { t += 4; if (log.deaths >= 25) break; sim.respawn(); } sim.step(dt, b.cmd(dt)); t += dt; watch?.(sim, t, b); }
   b.dispose(); return { ...log, won: !!sim.won, time: t, stats: sim.stats, rank: sim.result().rank, score: sim.result().score, callerRooms: [...sim.caller.rooms], stuck: sim.caller.stuckCount || 0 };
 }
-void ROOMS; void roomAt;
+void ROOMS;

@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { disposeTree } from './util.js';
+import { builtCharacter } from '../characters/switch.js';
 
 const ext = (u) => u.split('?')[0].split('.').pop().toLowerCase();
 export class Assets {
@@ -13,7 +14,7 @@ export class Assets {
     const items = [...new Map(list.map((i) => (typeof i === 'string' ? { url: i } : i)).map((i) => [i.url, i])).values()]; if (!items.length) return onProgress(1, '');
     const part = items.map(() => ({ got: 0, total: 0, done: 0 })); const report = (l) => { let t = 0, g = 0; for (const p of part) { const w = p.total || 1.5e6; t += w; g += Math.min(p.got, w) * 0.85 + (p.done ? w * 0.15 : 0); } onProgress(Math.min(g / t, 1), l); };
     await Promise.all(items.map(async (it, i) => {
-      try { await this.#fetch(it.url, (got, total) => { part[i].got = got; part[i].total = total; report(it.url); }); const e = ext(it.url); await (e === 'glb' || e === 'gltf' ? this.gltf(it.url) : e === 'json' ? this.json(it.url) : it.lightmap || /lightmap|_lm\b/i.test(it.url) ? this.lightmap(it.url) : this.texture(it.url)); } catch (err) { if (!it.optional) throw err; console.warn('[assets] optional file missing', it.url); }
+      try { if (!builtCharacter(it.url)) await this.#fetch(it.url, (got, total) => { part[i].got = got; part[i].total = total; report(it.url); }); const e = ext(it.url); await (e === 'glb' || e === 'gltf' ? this.gltf(it.url) : e === 'json' ? this.json(it.url) : it.lightmap || /lightmap|_lm\b/i.test(it.url) ? this.lightmap(it.url) : this.texture(it.url)); } catch (err) { if (!it.optional) throw err; console.warn('[assets] optional file missing', it.url); }
       part[i].done = 1; part[i].got = part[i].total || 1.5e6; report(it.url);
     }));
   }
@@ -30,7 +31,7 @@ export class Assets {
   }
   #once(key, fn) { if (!this.#cache.has(key)) { const p = fn(); p.catch(() => this.#cache.delete(key)); this.#cache.set(key, p); } return this.#cache.get(key); }
   /** Parsed gltf, shared. Clone .scene if you need more than one (CharacterAnimator does). */
-  gltf(url) { return this.#once(url, async () => { const buf = await this.#fetch(url); this.#bytes.delete(url); const g = await this.#loader.parseAsync(buf, url.slice(0, url.lastIndexOf('/') + 1)); g.scene.traverse((o) => { if (o.isMesh) for (const m of [o.material].flat()) for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap']) if (m[k]) m[k].anisotropy = this.anisotropy; }); return g; }); }
+  gltf(url) { return this.#once(url, async () => { const js = builtCharacter(url); if (js) return (await import('../characters/build.js')).buildCharacter(this, js); const buf = await this.#fetch(url); this.#bytes.delete(url); const g = await this.#loader.parseAsync(buf, url.slice(0, url.lastIndexOf('/') + 1)); g.scene.traverse((o) => { if (o.isMesh) for (const m of [o.material].flat()) for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap']) if (m[k]) m[k].anisotropy = this.anisotropy; }); return g; }); }
   json(url) { return this.#once(url, async () => { const b = await this.#fetch(url); this.#bytes.delete(url); return JSON.parse(new TextDecoder().decode(b)); }); }
   /** opts: srgb (default true; false for normal/ORM), repeat [x,y] or true, flipY (default false = glTF convention) */
   texture(url, { srgb = true, repeat = false, flipY = false, channel = 0 } = {}) {

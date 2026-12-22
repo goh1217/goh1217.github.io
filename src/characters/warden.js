@@ -1,0 +1,48 @@
+// Warden of the Ledger, 2.2 m: a walking strong-room. Slab pauldrons, great helm, ledger chained to the hip, halberd.
+import { V } from './rig.js';
+import { Body, TAU, PI, abs, at, blade, box, bump, clamp, cos, grid, lathe, lerp, max, min, noise, oval, plate, pow, rand, sin, slab, ss, table, tube, xf } from './geo.js';
+import { TORSO, band, boot, chain, cloth, fist, harness, robeW, cloakW, undersuit } from './parts.js';
+export const WARDEN = { scale: 1.2, len: 1.75 };
+const STEEL = [0.62, 0.66, 0.74], DARK = [0.34, 0.36, 0.4], BRASS = [1.75, 1.12, 0.45], MAIL = [0.4, 0.4, 0.43], CLOTH = [0.42, 0.1, 0.07];
+export function warden(rig, mats) {
+  const B = new Body(rig, { metal: 0.45, cloth: 0.3, leather: 0.35 }), M = 'metal', R = rand(7);
+  undersuit(B, 'leather', { m: 1.12, tint: 0.7 }); harness(B, M, { g: 1.24, tint: STEEL, flare: 1.35 }); boot(B, M, { s: 1.3, tint: DARK, ridge: 0.008 });
+  for (const S of 'LR') fist(B, S, 'leather', M, { tint: 0.6, pt: STEEL, s: 1.18, r: 0.02 });
+  // breastplate: barrel with a keel, and a back plate that rises behind the head
+  const cw = (p) => ({ chest: ss(1.12, 1.26, p.y), spine: 1 - ss(1.12, 1.26, p.y) }), C = table([[1.03, 0.178, 0.14], [1.1, 0.186, 0.15], [1.24, 0.225, 0.192], [1.36, 0.232, 0.195], [1.45, 0.205, 0.165], [1.5, 0.16, 0.135]]);
+  B.add(M, plate(36, 12, (u, v) => { const a = u * TAU, y = lerp(1.03, 1.5 - 0.02 * abs(sin(a)), v), [rx, rz] = C(y), k = 0.022 * bump(a > PI ? a - TAU : a, 0.13) * ss(1.5, 1.35, y), [x, z] = oval(a, rx, rz + k, 0.86); return [x, y, z]; }, { closed: true, rim: 0.008, w: 0.016 }), { w: cw, tint: STEEL });
+  for (const y of [1.13, 1.4]) B.add(M, plate(36, 1, (u, v) => { const a = u * TAU, Y = y + (v - 0.5) * 0.036, [rx, rz] = C(Y), [x, z] = oval(a, rx + 0.006, rz + 0.006 + 0.02 * bump(a > PI ? a - TAU : a, 0.13), 0.86); return [x, Y, z]; }, { closed: true, th: 0.004, rim: 0.003 }), { w: cw, tint: BRASS });
+  B.add(M, plate(20, 5, (u, v) => { const a = lerp(-2.5, 2.5, u) , y = lerp(1.44, 1.575 + 0.035 * cos(a), v), r = lerp(0.165, 0.158, v); const [x, z] = oval(a, r, r * 0.95, 0.9); return [x, y, z - 0.004]; }, { rim: 0.008, w: 0.014 }), { w: { chest: 1 }, tint: STEEL }); // bevor
+  // plackart rivets and the seal of the ledger: a square lock plate with a keyhole
+  B.add(M, box(0.13, 0.15, 0.03, 0.012), { m: at(0, 1.265, 0.205, -0.02), w: { chest: 1 }, tint: BRASS }); B.add('leather', box(0.016, 0.05, 0.01, 0.003), { m: at(0, 1.25, 0.222), w: { chest: 1 }, tint: 0.05 }); B.add('leather', lathe([[0.001, 0.006], [0.017, 0.006], [0.017, 0]], 10), { m: at(0, 1.278, 0.216, PI / 2), w: { chest: 1 }, tint: 0.05 });
+  // pauldrons: three stacked slabs and a standing haute-piece
+  for (let i = 0; i < 4; i++) { const y0 = [-0.115, 0.02, 0.075, 0.125][i], y1 = [0.05, 0.1, 0.15, 0.2][i], r0 = [0.075, 0.165, 0.155, 0.142][i], r1 = [0.178, 0.17, 0.158, 0.138][i]; B.add(M, plate(16, i ? 2 : 6, (u, v) => { const a = -PI / 2 + lerp(-1.85, 1.85, u), r = lerp(r0, r1, i ? v : pow(v, 0.55)) + 0.012 * bump(a + PI / 2, 0.2), [x, z] = oval(a, r, r * 1.04, 0.86); return [x + 0.012, lerp(y0, y1, v), z]; }, { rim: 0.009, w: 0.015 }), { on: 'upperarmL', mirror: true, tint: i === 1 ? BRASS : STEEL, w: { upperarmL: 0.5 + i * 0.12, shoulderL: 0.5 - i * 0.12 } }); }
+  B.add(M, plate(12, 5, (u, v) => { const t = lerp(-1.05, 1.05, u), y = lerp(1.52, 1.52 + 0.15 * pow(cos(t * 1.25), 0.7), v); return [0.215 + 0.03 * v - 0.05 * (1 - cos(t)), y, sin(t) * 0.15 - 0.01]; }, { rim: 0.008, w: 0.014, flip: true }), { mirror: true, tint: STEEL, w: { shoulderL: 0.7, chest: 0.3 } });
+  // faulds and big hip slabs
+  for (let i = 0; i < 4; i++) band(B, M, 'root', 1.075 - i * 0.052, 1.0 - i * 0.052, (t, a) => [0.185 + (i + t) * 0.017, 0.15 + (i + t) * 0.016], { nu: 30, nv: 1, e: 0.86, mirror: false, tint: i % 2 ? DARK : STEEL, w: { hips: 1 }, flip: true, rim: 0.006 });
+  for (const [a0, half, l] of [[0.62, 0.36, 0.3], [1.55, 0.42, 0.34], [2.45, 0.36, 0.28]]) B.add(M, plate(9, 6, (u, v) => { const a = a0 + lerp(-half, half, u), y = 0.91 - l * v * (1 - 0.14 * abs(u - 0.5) * 2), r = 0.012 * bump(u - 0.5, 0.12), [x, z] = oval(a, 0.245 + 0.05 * v + r, 0.21 + 0.045 * v + r, 0.9); return [x, y, z]; }, { flip: true, rim: 0.008, w: 0.015 }), { mirror: true, tint: STEEL, w: (p) => { const t = ss(0.9, 0.66, p.y) * 0.6; return { hips: 1 - t, thighL: t }; } });
+  B.add('leather', tube(Array.from({ length: 25 }, (_, i) => { const a = (i / 24) * TAU, [x, z] = oval(a, 0.2, 0.165, 0.86); return [x, 1.065, z]; }), () => [0.022, 0.009], 6, { up: V(0, 1, 0), caps: false }), { w: { hips: 1 }, tint: 1.1 }); B.add(M, box(0.075, 0.07, 0.025, 0.01), { m: at(0, 1.065, 0.172), w: { hips: 1 }, tint: BRASS });
+  // helm: riveted bucket, brass cross, dim ember behind the sight
+  const hy = 1.535, H = table([[0, 0.128, 0.142], [0.25, 0.13, 0.148], [0.62, 0.126, 0.146], [0.86, 0.112, 0.128], [1, 0.082, 0.095]]), hf = (a, y, o = 0) => { const t = (y - hy) / 0.33, [rx, rz] = H(t), pk = 0.02 * bump(a, 0.25) * ss(1, 0.6, t), [x, z] = oval(a, rx + o, rz + o + pk, 0.88); return [x, y, z + 0.008]; }, hd = { w: { head: 1 } };
+  B.add(M, plate(32, 10, (u, v) => { const a = u * TAU, A = a > PI ? a - TAU : a; return hf(A, hy + 0.33 * v - 0.03 * bump(A, 0.6) * (1 - v)); }, { closed: true, rim: 0.007 }), { ...hd, tint: STEEL }); B.add(M, grid(24, 4, (u, v) => { const q = hf(u * TAU, hy + 0.33), k = 1 - v; return [q[0] * k, q[1] + 0.03 * (1 - k * k), 0.008 + (q[2] - 0.008) * k]; }), { ...hd, tint: DARK });
+  B.add('leather', grid(18, 1, (u, v) => hf(lerp(-0.95, 0.95, u), 1.70 + v * 0.026, 0.003)), { ...hd, tint: 0.02 }); B.add('glow', grid(12, 1, (u, v) => hf(lerp(0.2, 0.62, u), 1.708 + v * 0.01, 0.006)), { ...hd, mirror: true, grime: 0 });
+  for (const y of [1.688, 1.738]) B.add(M, plate(24, 1, (u, v) => hf(lerp(-1.3, 1.3, u), y + (v - 0.5) * 0.024, 0.006), { th: 0.005, rim: 0.003, w: 0.006 }), { ...hd, tint: BRASS }); B.add(M, plate(3, 10, (u, v) => { const y = lerp(1.525, 1.685, v); return hf((u - 0.5) * 0.24, y, 0.007); }, { th: 0.005, rim: 0.003, w: 0.006 }), { ...hd, tint: BRASS });
+  for (let i = 0; i < 9; i++) for (const s of [1, -1]) { const q = hf(s * (0.35 + (i % 3) * 0.16), 1.575 + floor3(i) * 0.03, 0.002); B.add('leather', lathe([[0.007, 0], [0.001, 0.002]], 6), { ...hd, m: at(q[0], q[1], q[2], PI / 2, s * 0.4), tint: 0.03 }); }
+  // crest: iron fin like a portcullis, reads from far away
+  B.add(M, slab([[-0.17, 0], [-0.19, 0.13], [-0.135, 0.09], [-0.1, 0.2], [-0.05, 0.125], [0.0, 0.25], [0.05, 0.135], [0.1, 0.2], [0.125, 0.06], [0.13, -0.02], [0.0, 0.0]].reverse(), 0.024, 0.007), { ...hd, m: at(0, 1.865, 0.0), tint: BRASS });
+  // tabard front and back, short torn mantle
+  cloth(B, 'cloth', (u, v) => { const x = (u - 0.5) * (0.2 + 0.05 * v); return [x, 1.0 - 0.68 * v, 0.2 + 0.05 * v]; }, { nu: 12, folds: 2.5, amp: 0.012, w: robeW(0.35), tint: CLOTH, seed: 3 }); cloth(B, 'cloth', (u, v) => { const x = -(u - 0.5) * (0.3 + 0.1 * v); return [x, 1.0 - 0.72 * v, -0.19 - 0.05 * v]; }, { nu: 14, folds: 3, amp: 0.018, w: robeW(0.3), tint: CLOTH, seed: 5 });
+  cloth(B, 'cloth', (u, v) => { const a = PI + lerp(1.35, -1.35, u), r = lerp(0.235, 0.36, pow(v, 0.8)); return [sin(a) * r * 1.12, 1.5 - 0.72 * v + 0.0 * a, cos(a) * r * 0.92 - 0.02]; }, { nu: 30, nv: 14, folds: 6, amp: 0.024, torn: 0.22, w: cloakW, tint: [0.2, 0.17, 0.17], seed: 9 });
+  // the ledger
+  const L = { w: { hips: 0.65, thighL: 0.35 } }, lm = at(0.31, 0.79, -0.04, 0.06, 0.12, 0.1); B.add('leather', box(0.075, 0.27, 0.2, 0.012), { ...L, m: lm, tint: [1.5, 0.75, 0.5] }); B.add('cloth', box(0.055, 0.255, 0.192, 0.003), { ...L, m: lm.clone().multiply(at(0, 0, 0.009)), tint: 1.6 }); for (const y of [-0.115, 0.115]) for (const z of [-0.08, 0.085]) B.add(M, box(0.084, 0.05, 0.045, 0.008), { ...L, m: lm.clone().multiply(at(0, y, z)), tint: BRASS }); B.add(M, box(0.086, 0.035, 0.21, 0.006), { ...L, m: lm.clone().multiply(at(0, 0, 0.006)), tint: DARK });
+  for (const z of [-0.1, 0.04]) chain(B, M, [[0.215, 1.05, z], [0.27, 0.98, z], [0.31, 0.92, z]], { w: { hips: 1 }, tint: STEEL }); chain(B, M, [[0.19, 1.05, 0.1], [0.12, 0.96, 0.2], [0, 0.93, 0.225], [-0.12, 0.96, 0.2], [-0.19, 1.05, 0.1]], { w: { hips: 1 }, tint: BRASS, r: 0.014, t: 0.004 });
+  halberd(B); return B.finish('warden', mats, WARDEN.scale, { rig: { weapon: { kind: 'halberd', from: 0.05, to: WARDEN.len } } });
+}
+const floor3 = (i) => Math.floor(i / 3);
+function halberd(B) {
+  const s = { socket: 'weaponR' }, M = 'metal'; B.add('leather', tube([[0, -0.72, 0], [0, 0, 0], [0, 0.6, 0], [0, 1.4, 0]], 0.021, 8), { ...s, tint: [1.1, 0.8, 0.6], k: 0.7 }); for (const y of [-0.5, -0.16, 0.18, 0.75, 0.98]) B.add(M, lathe([[0.021, -0.018], [0.029, -0.013], [0.029, 0.013], [0.021, 0.018]], 8), { ...s, m: at(0, y, 0), tint: BRASS });
+  B.add(M, lathe([[0.001, -0.84], [0.016, -0.78], [0.032, -0.72], [0.028, -0.66], [0.021, -0.64]], 8), { ...s, tint: DARK }); B.add(M, lathe([[0.022, 1.0], [0.036, 1.03], [0.034, 1.42], [0.044, 1.45], [0.02, 1.49]], 8, { hard: true }), { ...s, tint: DARK });
+  B.add(M, blade(1.46, 1.92, (v) => 0.085 * pow(1 - v, 0.7) + 0.004, (v) => 0.03 * (1 - v) + 0.004, 8, { fuller: 0.6 }), { ...s, tint: 1.25 });
+  const ax = [[0.02, 1.1], [0.13, 1.09], [0.25, 0.985], [0.33, 0.9], [0.385, 1.06], [0.4, 1.23], [0.375, 1.4], [0.31, 1.545], [0.24, 1.46], [0.13, 1.385], [0.02, 1.38]]; B.add(M, slab(ax, 0.036, 0.013), { ...s, tint: 1.05 }); B.add(M, slab([[0.06, 1.16], [0.2, 1.12], [0.28, 1.2], [0.28, 1.28], [0.2, 1.36], [0.06, 1.32]], 0.044, 0.006), { ...s, tint: BRASS });
+  B.add(M, slab([[-0.02, 1.32], [-0.1, 1.31], [-0.26, 1.18], [-0.13, 1.21], [-0.02, 1.17]], 0.036, 0.011), { ...s, tint: 1.05 });
+}

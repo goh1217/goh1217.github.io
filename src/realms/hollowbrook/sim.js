@@ -158,15 +158,15 @@ export class HollowSim {
   }
   #calls(dt, cmd) {
     if (this.call) return this.#talk(dt, cmd); if (this.finale) return; const C = this.caller;
-    if (this.ringing) { const r = this.ringing; r.t += dt; r.noise -= dt; if (r.noise <= 0) { r.noise = 4; if (r.t > this.#ringFor(r) * 0.42 && this.callN > 1) this.noise(r.phone.use, 14, 'ring'); this.emit('ringPulse', r); } if (this.callN > 1 && r.t > 6 && ['investigate', 'patrol'].includes(C.state) && C.pos.distanceTo(r.phone.use) < 0.9) return this.#stolen(r); if (r.t > this.#ringFor(r)) { const { phone, entry } = r; this.ringing = null; phone.state = 'idle'; this.stats.missed++; C.endCall(); if (r.truth) this.deck.splice(1, 0, { ...entry }); this.nextRing = this.#range(this.rules.gap); this.emit('missed', { phone }); if (this.callN > 2) C.hear(phone.use, 24, 'ring'); } return; }
+    if (this.ringing) { const r = this.ringing; r.t += dt; r.noise -= dt; if (r.noise <= 0) { r.noise = 4; if (r.truth && r.t > this.#ringFor(r) * 0.42 && this.callN > 1) this.noise(r.phone.use, 14, 'ring'); this.emit('ringPulse', r); } if (r.truth && this.callN > 1 && r.t > 6 && ['investigate', 'patrol'].includes(C.state) && C.pos.distanceTo(r.phone.use) < 0.9) return this.#stolen(r); if (r.t > this.#ringFor(r)) { const { phone, entry } = r; this.ringing = null; phone.state = 'idle'; this.stats.missed++; C.endCall(); if (r.truth) this.deck.splice(1, 0, { ...entry }); this.nextRing = this.#range(this.rules.gap); this.emit('missed', { phone }); if (this.callN > 2) C.hear(phone.use, 24, 'ring'); } return; }
     this.nextRing -= dt; if (this.nextRing > 0 || this.caught || this.jarOpen) return; if (['hunt', 'summon', 'search', 'check', 'stunned', 'grab'].includes(C.state) || (this.player.hide && C.dist < 8 && C.active)) { this.nextRing = 3; return; }
-    if (this.focus) { this.nextRing = 1; return; } const entry = this.#nextEntry(); if (!entry) { this.nextRing = 30; return; } const s = script(this.run, entry, { hint: '.' }), phone = this.#pickPhone(s.truth); phone.state = 'ringing'; this.ringing = { phone, entry, truth: s.truth, t: 0, noise: 0 }; this.lastPhone = phone; if (!s.truth) C.startCall(); this.emit('ring', { phone, truth: s.truth, n: this.callN });
+    if (this.focus) { this.nextRing = 1; return; } const entry = this.#nextEntry(); if (!entry) { this.nextRing = 30; return; } const s = script(this.run, entry, { hint: '.' }), phone = this.#pickPhone(s.truth); phone.state = 'ringing'; this.ringing = { phone, entry, truth: s.truth, t: 0, noise: 0 }; this.lastPhone = phone; if (!s.truth) C.relief = Math.max(C.relief, 24); this.emit('ring', { phone, truth: s.truth, n: this.callN });
   }
   /** It got to a ringing telephone first: it lifts the receiver, listens, and moves on. */
   #stolen(r) { this.ringing = null; r.phone.state = 'idle'; this.stats.missed++; if (r.truth) this.deck.splice(1, 0, { ...r.entry }); this.nextRing = this.#range(this.rules.gap); this.emit('stolen', { phone: r.phone }); this.caller.answered(r.phone); }
   #ringFor(r) { return this.callN < 2 ? 1e9 : this.rules.ring; }
   #answer(phone) {
-    const r = this.ringing; this.ringing = null; phone.state = 'active'; const s = script(this.run, r.entry, { here: L.ROOMS[this.player.room].name, last: this.player.lastRoom, hint: this.hint() }); this.call = { phone, entry: r.entry, s, i: -1, t: 0.9, asked: false, mode: 'line', heard: [] }; this.callN++; this.stats.calls++; this.player.body.teleport(phone.use.x, phone.use.y + 0.02, phone.use.z); if (s.hum) this.tellHeard('hum', true); this.emit('answer', { phone, s });
+    const r = this.ringing; this.ringing = null; phone.state = 'active'; const s = script(this.run, r.entry, { here: L.ROOMS[this.player.room].name, last: this.player.lastRoom, hint: this.hint() }); this.call = { phone, entry: r.entry, s, i: -1, t: 0.9, asked: false, mode: 'line', heard: [] }; this.callN++; this.stats.calls++; this.player.body.teleport(phone.use.x, phone.use.y + 0.02, phone.use.z); if (s.hum) this.tellHeard('hum', true); if (!s.truth) this.caller.startCall(); this.emit('answer', { phone, s });
   }
   tellHeard(k) { if (this.call) (this.call.tells ||= new Set()).add(k); }
   #talk(dt, cmd) {
@@ -223,12 +223,13 @@ export class HollowSim {
     this.save('ember'); this.checkpoint.finaleAt = true; this.phase = 'finale'; this.finale = { t: 0, flares: 2, lift: 0, started: false }; const P = this.player; P.light = true; P.stamina = 1; P.tired = false; P.frozen = 1.6; this.marks = Math.max(0, this.marks); this.ringing = null;
     for (const b of L.FINALE.blocks) { const [x, y, z, w, h, d] = b.box; const m = this.world.addMover({ size: [w, h, d] }, { position: [x, y, z], surface: 'wood', data: b.id }); const box = new THREE.Box3(V(x - w / 2 - 0.25, y - h / 2 - 0.6, z - d / 2 - 0.25), V(x + w / 2 + 0.25, y + h / 2 - 0.4, z + d / 2 + 0.25)); this.nav.setBlocked(box, true); this.blocks.push({ m, box }); }
     for (const d of this.doors) { if (['service_hall', 'kitchen_service', 'conservatory_study', 'library_hall'].includes(d.id)) { d.open = false; d.a = 0; d.jam = true; } else if (['exchange_landing', 'service_landing', 'service_vault', 'boiler_coal', 'study_coal', 'study_hall'].includes(d.id)) d.open = true; }
-    const s = L.FINALE.spawnCaller, C = this.caller; C.place(V(s.x, s.y, s.z), Math.PI / 2); C.set('dormant', { force: true }); this.emit('finale');
+    const s = L.FINALE.spawnCaller, C = this.caller; C.place(V(s.x, s.y, s.z), Math.PI); C.set('dormant', { force: true }); this.emit('finale');
   }
   #unfinale() { for (const b of this.blocks) { this.world.removeMover(b.m); this.nav.setBlocked(b.box, false); } this.blocks = []; this.finale = null; this.phase = 'exchange'; }
   finaleGap() { return this.finale?.gap ?? 10; }
   #finale(dt, cmd) {
-    const F = this.finale, P = this.player, C = this.caller; F.t += dt; if (!F.started && F.t > 2.6) { F.started = true; C.set('chase', { force: true }); this.emit('chase'); } F.gapT = (F.gapT || 0) - dt; if (F.gapT <= 0) { F.gapT = 0.4; F.gap = this.#pathLen(C.pos, P.pos); F.maxLeft = this.#pathLen(P.pos, _a.set(0, 0, 8.2)); }
+    const F = this.finale, P = this.player, C = this.caller; F.t += dt; if (!F.started && (F.t > 11 || (F.t > 1.8 && P.pos.z > -1.75 && P.pos.x < 5.2) || P.room !== 'exchange' && P.room !== 'landing')) { // the bedroom door bursts behind you, never in front
+      F.started = true; C.set('chase', { force: true }); this.emit('chase'); } F.gapT = (F.gapT || 0) - dt; if (F.gapT <= 0) { F.gapT = 0.4; F.gap = this.#pathLen(C.pos, P.pos); F.maxLeft = this.#pathLen(P.pos, _a.set(0, 0, 8.2)); }
     const m = this.hot; if (m?.kind === 'exit' && cmd.useHeld) { F.lift = Math.min(1, F.lift + dt / 1.5); if (F.lift >= 1) { this.over = true; this.won = true; this.emit('escaped', { time: this.time, stats: this.stats }); } } else F.lift = Math.max(0, F.lift - dt * 0.7);
   }
   result() {

@@ -11,7 +11,7 @@ export class Player {
   constructor(g) {
     this.g = g; const { ctx, world, roster } = g, m = roster.model('wayfarer'); this.anim = m.anim; this.root = m.root; ctx.scene.add(this.root); this.meta = this.anim.meta;
     this.body = world.createBody({ radius: 0.34, height: 1.75 }); this.body.mass = 1.2; this.motor = new CharacterMotor(this.body, { accel: 46, decel: 58, turn: 15 }); this.actor = new CombatActor({ team: 'player', hp: P.hp, stamina: P.stamina, poise: 1e9, regen: P.regen, regenDelay: P.regenDelay, blockCut: 0.78, blockArc: 1.25, height: 1.75, radius: 0.32, ctx, name: 'Wayfarer' });
-    const hand = this.anim.bone('weaponR'); this.hand = hand; this.blade = new WeaponSweep(this.actor, { node: hand, from: [0, P.blade[0], 0], to: [0, P.blade[1], 0], radius: P.bladeRadius, world }); this.trail = ctx.fx.trail(hand, { from: [0, 0.3, 0], to: [0, 0.98, 0], color: 0xffc98a });
+    const hand = this.anim.bone('weaponR'); this.hand = hand; this.blade = new WeaponSweep(this.actor, { node: hand, from: [0, P.blade[0], 0], to: [0, P.blade[1], 0], radius: P.bladeRadius, world }); this.trail = ctx.fx.trail(hand, { from: [0, 0.3, 0], to: [0, 0.98, 0], color: [2.4, 1.7, 0.9] });
     this.lamp = new THREE.PointLight(0xffb469, 7, 8, 1.7); ctx.scene.add(this.lamp); this.lampBone = this.anim.bone('lantern') || this.root; ctx.player = this;
     this.anim.onFootstep = (f, sp) => { if (this.body.grounded) ctx.audio.play('step_' + (this.body.surface || 'stone'), { pos: this.body.position, vol: 0.22 + sp * 0.06 }); }; this.#events();
   }
