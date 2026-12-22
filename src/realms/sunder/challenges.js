@@ -33,7 +33,7 @@ export class Rings {
   update(dt) {
     const { g } = this, p = g.player.pos.clone().setY(g.player.pos.y + 1); for (const r of this.rings) r.pop = Math.max(0, r.pop - dt * 1.4); if (this.done) return;
     if (!this.charged) { const r = this.rings[this.i]; if (crossed(this.prev, p, r)) { r.pop = 1; this.i++; this.on = true; this.left = g.diff.ring; g.ctx.audio.play('pickup', { rate: 0.8 + this.i * 0.09 }); g.ctx.fx.particles('ring', r.pos, { scale: 3 }); g.player.cam.kick(5); if (g.player.mode === 'glide') g.player.air = Math.min(19, g.player.air + 2.4); g.player.actor.stamina = Math.min(g.player.actor.maxStamina, g.player.actor.stamina + 22);
-        if (this.i >= this.rings.length) { this.charged = true; this.on = false; g.ctx.audio.play('shrine'); g.ctx.ui.toast('The wind is yours. Light the relay'); } }
+        if (this.i >= this.rings.length) { this.charged = true; this.on = false; g.player.actor.stamina = g.player.actor.maxStamina; g.ctx.audio.play('shrine'); g.ctx.ui.toast('The wind is yours. Light the relay'); } }
       else if (this.on) { this.left -= dt; const b = g.player.body; if (this.left <= 0 || b.grounded || g.player.mode === 'swim') this.fail(); } }
     this.prev.copy(p);
   }
@@ -55,7 +55,9 @@ export class Defence {
   update(dt) {
     const { g } = this; this.core.now += dt; this.hurt = Math.max(0, (this.hurt || 0) - dt * 2); if (!this.on) return; this.foes = this.foes.filter((f) => !f.actor.dead && !f.gone);
     if (Math.hypot(g.player.pos.x - this.core.pos.x, g.player.pos.z - this.core.pos.z) > 48) return this.fail('You left it alone');
-    if (!this.foes.length) { this.rest -= dt; if (this.rest <= 0) { this.wave++; this.rest = 2.2; if (this.wave >= g.diff.waves.length) { this.on = false; g.light('forest'); } else this.spawn(); } }
+    for (const f of this.foes) { const q = f.body.position, d = Math.hypot(q.x - this.core.pos.x, q.z - this.core.pos.z); if (d > 23 || Math.abs(q.y - this.core.pos.y) > 7) { const a = g.rng() * TAU, x = this.core.pos.x + Math.cos(a) * 13, z = this.core.pos.z + Math.sin(a) * 13; f.body.teleport(x, g.world.heightAt(x, z) + 0.1, z); f.home.y = f.body.position.y; f.rise = 0; g.bolt(x, f.home.y, z, true); } } // nobody hides
+    if (!this.foes.length) { this.rest -= dt; const h = g.player.actor; if (this.wave >= 0) h.hp = Math.min(h.maxHp, h.hp + 22 * dt); // breath between waves
+      if (this.rest <= 0) { this.wave++; this.rest = 2.2; if (this.wave >= g.diff.waves.length) { this.on = false; g.light('forest'); } else this.spawn(); } }
   }
   fail(why) { if (!this.on) return; this.on = false; for (const f of this.foes) f.gone = true; this.foes = []; if (why) { this.g.ctx.ui.toast(why); this.g.ctx.audio.play('guard_break'); } }
   interact(p) { if (this.done || this.on) return null; const c = this.core.pos; return Math.hypot(p.x - c.x, p.z - c.z) < 5 && Math.abs(p.y - c.y) < 3 ? { d: 0, label: this.tries ? 'Wake the relay again' : 'Wake the relay', fn: () => this.start() } : null; }

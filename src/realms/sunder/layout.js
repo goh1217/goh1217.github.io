@@ -127,7 +127,7 @@ box(rx(-31), ry - 0.6, rz(-6), 1.6, 7, 2.2, 0, 'stone_blocks', { part: 'pier' })
 box(rx(4), ry - 0.6, rz(-25), 15, 6.4, 1.3, 0, 'stone_blocks', { part: 'wall', broken: 1, windows: 3 }); box(rx(24.6), ry - 0.6, rz(2), 1.3, 5.4, 13, 0, 'stone_blocks', { part: 'wall', broken: 1, windows: 2 }); box(rx(8), ry - 0.6, rz(26), 12, 4.6, 1.3, 0, 'stone_blocks', { part: 'wall', broken: 1 });
 box(rx(12.4), ry - 0.6, rz(-22), 1.2, 4.4, 5, 0, 'stone_blocks', { part: 'wall', broken: 1 });
 // --- crossroads arch
-box(-4.4, CROSS.y - 0.6, 72, 1.6, 6.6, 1.6, 0, 'stone_blocks', { part: 'pier' }); box(4.4, CROSS.y - 0.6, 72, 1.6, 6.6, 1.6, 0, 'stone_blocks', { part: 'pier' }); box(0, CROSS.y + 6, 72, 11, 1.2, 1.9, 0, 'stone_plain', { part: 'lintel' });
+box(-4.4, CROSS.y - 0.6, 72, 1.6, 6.6, 1.6, 0, 'stone_blocks', { part: 'pier' }); box(4.4, CROSS.y - 0.6, 72, 1.6, 6.6, 1.6, 0, 'stone_blocks', { part: 'pier' }); box(0, CROSS.y + 6, 72, 10.3, 1.2, 1.9, 0, 'stone_plain', { part: 'lintel' });
 // --- start: a wrecked glider tower
 box(9.5, 30, 172, 3.4, 4.8, 3.4, 0.4, 'stone_blocks', { part: 'tower' });
 // --- forest: half-swallowed ring wall round the glade
@@ -138,14 +138,14 @@ export const SLABS = []; for (let i = 0; i < 9; i++) { const a = 0.5 + i * 0.66;
 
 // --- the spire
 const ring = (th, r) => [Math.cos(th) * r, Math.sin(th) * r]; export const CLIMB = [];
-cyl(0, SPIRE.y - 2, 0, 8, 41, 'marble_tiles', { surf: 'metal', part: 'core', sides: 20 }); cyl(0, SPIRE.arenaY - 3, 0, SPIRE.arenaR, 3, 'marble_tiles', { part: 'arena', sides: 32 });
+cyl(0, SPIRE.y - 2, 0, 8, 41, 'stone_blocks', { surf: 'metal', part: 'core', sides: 20 }); cyl(0, SPIRE.arenaY - 3, 0, SPIRE.arenaR, 3, 'marble_tiles', { part: 'arena', sides: 32 });
 cyl(0, SPIRE.y - 1.2, 0, 15, 1.5, 'marble_tiles', { part: 'base', sides: 24 });
 const step = (th, y, w = 4.8, r = 10.8, d = 6, h = 2) => { const [x, z] = ring(th, r); box(x, y - h, z, w, h, d, PI / 2 - th, 'stone_blocks', { part: 'ledge' }); CLIMB.push({ x, y, z, th }); };
-for (let i = 0; i < 6; i++) step(PI / 2 + 0.25 + i * 0.56, 26.8 + i * 2.5);
-export const SPIRE_LIFT = (() => { const [x, z] = ring(PI / 2 + 0.25 + 6 * 0.56 + 0.12, 13); return { x, z, r: 2.8, y0: 36, y1: 53.5, power: 10, when: 'all', id: 'lift1' }; })();
+for (let i = 0; i < 6; i++) step(PI / 2 + 0.25 + i * 0.56, 26.8 + i * 2.5, 4.8, 10.8, 6, 3);
+export const SPIRE_LIFT = (() => { const [x, z] = ring(PI / 2 + 0.25 + 6 * 0.56 + 0.12, 15); return { x, z, r: 5.4, y0: 30, y1: 53.5, power: 10, when: 'all', id: 'lift1' }; })();
 step(PI / 2 + 0.25 + 7.25 * 0.56, 49, 8, 11.4, 7.4, 1.6);
 { const th = PI / 2 + 0.25 + 8.55 * 0.56, [x, z] = ring(th, 9); box(x, 49, z, 5, 9.4, 3, PI / 2 - th, 'stone_blocks', { part: 'panel' }); const [a, b] = ring(th - 0.05, 10.6); box(a, 47.4, b, 7, 1.6, 5, PI / 2 - th, 'stone_blocks', { part: 'ledge' }); CLIMB.push({ x: a, y: 49, z: b, th }, { x, y: 58.4, z, th }); }
-export const SPIRE_LIFT2 = (() => { const [x, z] = ring(PI / 2 + 0.25 + 9.6 * 0.56, 19); return { x, z, r: 3.2, y0: 48, y1: 75, power: 12, when: 'all', id: 'lift2' }; })();
+export const SPIRE_LIFT2 = (() => { const [x, z] = ring(PI / 2 + 0.25 + 9.6 * 0.56, 20.5); return { x, z, r: 5.4, y0: 43, y1: 75, power: 12, when: 'all', id: 'lift2' }; })();
 export const BALCONY = CLIMB[6];
 /** Arena mirrors: each catches one relay's beam. */
 export const CONDUITS = RELAYS.map((r) => { const th = Math.atan2(r.z, r.x), [x, z] = ring(th, 12.6); return { relay: r.id, x, z, y: SPIRE.arenaY, th }; });

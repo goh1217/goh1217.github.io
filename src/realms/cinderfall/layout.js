@@ -218,7 +218,8 @@ export const ZONES = [
   { id: 'terrace', min: [-34, 1, -16], max: [-12, 9, 0.4], name: 'Cloister Terrace', env: 1, reverb: 'outdoor' },
 ];
 export const ARENA = { king: { min: [-13.4, -71.4], max: [13.4, -40.6], y: 6, centre: [0, 6, -55] }, warden: { min: [-29.6, 1.4], max: [-16.4, 21.6], y: 4, centre: [-23, 4, 10.5] } };
-export const NAV_BOUNDS = { minX: -34, maxX: 27, minZ: -73, maxZ: 73, minY: -0.6, maxY: 12 };
+export const NAV_BOUNDS = { minX: -34.07, maxX: 27, minZ: -73.13, maxZ: 73, minY: -0.6, maxY: 12 };
+export const NAV_AGENT = { cell: 0.4, radius: 0.34 }; // coarser grids disconnect the tower stair
 export const SOLIDS = solids, DECOR = decor, LIGHTS = lights;
 export const zoneAt = (p) => ZONES.find((z) => p.x >= z.min[0] && p.x <= z.max[0] && p.y >= z.min[1] - 0.2 && p.y <= z.max[1] && p.z >= z.min[2] && p.z <= z.max[2]) || null;
 /** Build static collision. world: CollisionWorld (build() is called here). */

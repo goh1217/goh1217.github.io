@@ -19,9 +19,9 @@ export const FOES = {
   brute: { hp: 150, r: 0.75, h: 1.9, speed: 3.6, dmg: 28, wind: 0.85, rest: [1.5, 2.4], leap: 7, scale: 1.8, poise: 60 },
 };
 export const DIFF = {
-  story: { dmg: 0.55, foe: 0.8, crowd: 1, tide: [24, 4.6, 2.6, 4], ring: 11, waves: [[3], [3, 1], [4, 1]], core: 190, bolt: 24, heart: 460, tempo: 0.8, warn: 1.45, stamina: 0.75 },
-  standard: { dmg: 1, foe: 1, crowd: 2, tide: [17, 3.8, 3, 4], ring: 7.5, waves: [[4], [4, 2], [5, 2, 1]], core: 140, bolt: 15, heart: 640, tempo: 1, warn: 1.1, stamina: 1 },
-  nightmare: { dmg: 1.65, foe: 1.35, crowd: 3, tide: [13, 3, 3.4, 3.6], ring: 5.4, waves: [[5, 1], [5, 2, 1], [6, 2, 2]], core: 105, bolt: 9, heart: 860, tempo: 1.25, warn: 0.85, stamina: 1.2 },
+  story: { dmg: 0.55, foe: 0.8, crowd: 1, tide: [24, 4.6, 2.6, 4], ring: 11, waves: [[3], [3, 1], [4, 1]], core: 300, bolt: 24, heart: 460, tempo: 0.8, warn: 1.45, stamina: 0.75 },
+  standard: { dmg: 1, foe: 1, crowd: 2, tide: [17, 3.8, 3, 4], ring: 7.5, waves: [[4], [4, 2], [5, 2, 1]], core: 230, bolt: 15, heart: 640, tempo: 1, warn: 1.1, stamina: 1 },
+  nightmare: { dmg: 1.4, foe: 1.25, crowd: 2, tide: [13, 3, 3.4, 3.6], ring: 5.4, waves: [[4], [4, 1], [4, 1, 1]], core: 280, bolt: 9, heart: 860, tempo: 1.25, warn: 0.85, stamina: 1.2 },
 };
 export const PAR = { S: 1080, A: 1500, B: 2100, C: 3000 };
 /** Points out of 100: quick, unbroken, curious. */

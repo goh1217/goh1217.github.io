@@ -26,7 +26,7 @@ export class Player {
 
   // ------------------------------------------------------------------ frame
   update(dt) {
-    const { ctx, body, actor, g } = this, input = ctx.input; if (dt <= 0) { this.look(dt); return; } this.t += dt; this.noGrab = Math.max(0, this.noGrab - dt); actor.update(dt); if (this.tired && actor.stamina > 25) this.tired = false;
+    const { ctx, body, actor, g } = this, input = ctx.input; if (dt <= 0) { this.look(dt); return; } this.t += dt; this.noGrab = Math.max(0, this.noGrab - dt); this.furled = Math.max(0, (this.furled || 0) - dt); actor.update(dt); if (this.tired && actor.stamina > 25) this.tired = false;
     const mv = g.frozen ? { x: 0, y: 0 } : input.move; moveToWorld(mv, this.cam.yaw, this.wish); this.push = Math.min(1, Math.hypot(mv.x, mv.y));
     const wind = g.windAt(body.position); this.wind = wind;
     if (actor.dead) { this.motor.update(dt, _w.set(0, 0, 0), { face: this.yaw }); return this.finish(dt); }
@@ -35,7 +35,7 @@ export class Player {
   }
   finish(dt) {
     const p = this.body.position, { g, body } = this; const f = this.world.heightAt(p.x, p.z); if (f > -1e8 && p.y < f - 0.6 && this.mode !== 'mantle') { p.y = f; body.velocity.y = 0; } // the land is always the lowest thing
-    const R = Math.hypot(p.x, p.z); if (R > 214) { body.velocity.x -= (p.x / R) * 30 * dt * clamp((R - 214) / 4, 0, 3); body.velocity.z -= (p.z / R) * 30 * dt * clamp((R - 214) / 4, 0, 3); if (R > 226) { p.x *= 226 / R; p.z *= 226 / R; } this.heading = dampAngle(this.heading, Math.atan2(-p.x, -p.z), 2.2, dt); }
+    const R = Math.hypot(p.x, p.z); if (R > 246) { body.velocity.x -= (p.x / R) * 30 * dt * clamp((R - 246) / 4, 0, 3); body.velocity.z -= (p.z / R) * 30 * dt * clamp((R - 246) / 4, 0, 3); if (R > 260) { p.x *= 260 / R; p.z *= 260 / R; } this.heading = dampAngle(this.heading, Math.atan2(-p.x, -p.z), 2.2, dt); }
     const w = g.waterAt(p.x, p.z), deep = w - p.y; if (deep > 1.15 && !['swim', 'mantle'].includes(this.mode)) { const hit = -body.velocity.y; this.set('swim'); this.airPeak = p.y; this.ctx.audio.play('step_water', { vol: 1, rate: 0.6 }); this.ctx.fx.particles('splash', _a.copy(p).setY(w), { count: 24, power: 1 + clamp(hit / 14) * 1.5 }); body.velocity.y *= 0.25; g.onWater?.(); }
     this.wet = deep > 0.1 ? 1 : damp(this.wet, 0, 0.6, dt);
     if (body.grounded && deep < 0.5 && this.mode === 'ground') { this.safeT += dt; if (this.safeT > 0.5 && !g.inHazard(p)) { this.safeT = 0; this.lastSafe.copy(p); } }
@@ -64,7 +64,7 @@ export class Player {
     if (air && this.wind.y > 0 && v.y < 4) v.y += this.wind.y * 1.6 * dt; // an updraft softens a fall even without the sail
     // jump: ground, or open the sail in the air
     const canJump = body.grounded || (body.airTime < motor.coyote && motor.canJump); const want = !g.frozen && !actor.staggered && input.consume('jump', canJump ? 160 : 40);
-    if (want && !canJump) { if (this.above() > 1.1 || v.y > 2) return this.openSail(); }
+    if (want && !canJump) { if (!(this.furled > 0) && (this.above() > 1.1 || v.y > 2)) { this.openSail(); if (this.mode === 'glide') return this.glide(dt); } }
     if (body.grounded) motor.jumpSpeed = MOVE.jump * (this.sprintOn ? 1.06 : 1);
     const face = actor.staggered ? this.yaw : this.lock && !this.sprintOn ? Math.atan2(this.lock.pos.x - this.pos.x, this.lock.pos.z - this.pos.z) : this.push > 0.1 ? Math.atan2(this.wish.x, this.wish.z) : this.yaw;
     const r = motor.update(dt, _w, { jump: want && canJump, holdJump: input.down('jump') || this.g.botJump, face });
@@ -115,27 +115,29 @@ export class Player {
     if (sy > 0.1 || this.lunge > 0.5) { const top = !this.world.raycast(_d.copy(this.pos).setY(this.pos.y + 1.75), _w.copy(nh).negate(), 1.3) && this.ledge(_w.copy(nh).negate(), 0.35, 2.05, 0.75); if (top) return this.startMantle(top); }
     // hold to the face: along the smoothed normal, then straight in, then sideways round a corner
     let h = null; const from = _d.copy(this.pos).setY(this.pos.y + 0.85); for (const d of [_w.copy(n).negate(), nh.clone().negate(), nh.clone().multiplyScalar(-0.75).addScaledVector(right, 0.66 * Math.sign(sx || 1)), nh.clone().multiplyScalar(-0.75).addScaledVector(right, -0.66 * Math.sign(sx || 1)), nh.clone().multiplyScalar(-0.8).setY(-0.6)]) { h = this.world.raycast(from, d.normalize(), 1.25); if (h && !h.back) break; h = null; }
-    if (!h) { const top = this.ledge(nh.clone().negate(), 0.2, 2.1, 0.8); if (top) return this.startMantle(top); return this.letGo(0.4); }
+    if (!h) { const top = this.ledge(nh.clone().negate(), 0.2, 2.1, 0.8); if (top) return this.startMantle(top); if (sy > 0.1) return this.crest(nh); return this.letGo(0.4); }
     if (Math.abs(sx) > 0.3) { const c = this.world.raycast(from, _w.copy(right).multiplyScalar(Math.sign(sx)), 0.62); if (c && !c.back && c.normal.y < STEEP) h = c; } // inside corner: step onto the next wall
-    if (h.normal.y > 0.7) { body.velocity.set(-nh.x * 2.5, 1, -nh.z * 2.5); this.set('ground'); this.noGrab = 0.12; return; }
+    if (h.normal.y > 0.7) { const d = nh.clone().negate(), top = sy > 0.1 && (this.ledge(d, 0.15, 2.1, 0.9) || this.ledge(d, 0.15, 2.1, 1.3)); if (top) return this.startMantle(top); if (sy > 0.1) return this.crest(nh); body.velocity.set(-nh.x * 2.5, 1, -nh.z * 2.5); this.set('ground'); this.noGrab = 0.12; return; }
     if (h.surface === 'metal' || h.surface === 'wood' || h.normal.y < -0.5) return this.letGo(1);
     if (g.slickAt(h.point)) { body.velocity.set(0, 0, 0); this.pos.y -= 3.2 * dt; if (!this.slipT || this.ctx.time.now - this.slipT > 1.5) { this.slipT = this.ctx.time.now; ctx.ui.toast('Too wet to hold'); } }
     n.lerp(h.normal, 1 - Math.exp(-14 * dt)).normalize(); const gap = _w.subVectors(from, h.point).dot(h.normal) - 0.44; this.pos.addScaledVector(_w.copy(h.normal).setY(0).normalize(), clamp(-gap, -4 * dt, 6 * dt)); this.yaw = dampAngle(this.yaw, Math.atan2(-n.x, -n.z), 12, dt);
   }
+  /** Nothing to stand on at the top (a thin fin): vault clean over it. */
+  crest(nh) { this.body.velocity.set(-nh.x * 4.5, 6.4, -nh.z * 4.5); this.body.grounded = false; this.body.airTime = 1; this.motor.canJump = false; this.airSpeed = 5; this.set('ground'); this.noGrab = 0.22; this.hero('play', 'jump'); }
   letGo(push = 1.5, up = 0) { const n = this.climbN; this.noGrab = up ? 0.28 : 0.55; this.body.velocity.set(n.x * push, up, n.z * push); this.body.airTime = 1; this.body.grounded = false; this.motor.canJump = false; this.airSpeed = push; this.set('ground'); if (up) this.yaw = Math.atan2(n.x, n.z); }
 
   // ------------------------------------------------------------------ the sail
   openSail() { if (this.actor.stamina <= 2 || this.tired) { this.ctx.audio.play('error', { vol: 0.5 }); return; } const v = this.body.velocity; this.heading = this.push > 0.2 ? Math.atan2(this.wish.x, this.wish.z) : this.speed > 2 ? Math.atan2(v.x, v.z) : this.yaw; this.air = clamp(Math.hypot(v.x, v.z) + Math.max(0, -v.y) * 0.3, 7, 15); this.pitch = v.y > 2 ? 0.12 : -0.05; this.lift = clamp(v.y, -5, 7); this.bank = 0; this.set('glide'); this.ctx.audio.play('sail_open'); this.cam.kick(5); this.hero('sail', true); this.g.stat('glides'); }
   glide(dt) {
     const { body, ctx, g, wind } = this, input = ctx.input, mv = g.frozen ? { x: 0, y: 0 } : input.move;
-    if (!g.frozen) { if (input.consume('attack')) return this.startPlunge(); if (input.consume('jump', 80) || input.consume('dodge')) { this.airSpeed = this.air; ctx.audio.play('cloth', { rate: 0.8 }); return this.set('ground'); } }
+    if (!g.frozen) { if (input.consume('attack')) return this.startPlunge(); if (input.consume('jump', 80) || input.consume('dodge')) { this.airSpeed = this.air; this.furled = 0.3; ctx.audio.play('cloth', { rate: 0.8 }); this.set('ground'); return this.free(dt); } }
     if (!(wind.y > 1) && !this.drain(MOVE.glideCost * (this.gifts.cloak ? 0.35 : 1), dt)) { ctx.ui.toast('Your arms give out'); this.airSpeed = this.air; return this.set('ground'); }
     // Steer by leaning: the stick turns relative to the camera, forward dives, back flares. Speed and height trade both ways.
     const cy = this.cam.yaw + Math.PI; let turn, dive; if (this.push > 0.12) { const want = Math.atan2(this.wish.x, this.wish.z), off = wrapAngle(want - this.heading); const back = Math.abs(off) > 2.1; turn = back ? clamp(wrapAngle(cy - this.heading) * 1.2, -1, 1) : clamp(off * 1.5, -1, 1); dive = back ? -mag(mv) : clamp(Math.cos(off) * this.push * 0.36); if (g.sailPitch !== undefined) dive = g.sailPitch; } else { turn = clamp(wrapAngle(cy - this.heading) * 0.9, -0.8, 0.8); dive = 0; }
     if (input.down('sprint') && this.push > 0.12) dive = 1; this.bank = damp(this.bank, turn, 5, dt); this.heading = wrapAngle(this.heading + this.bank * (2.5 - clamp(this.air / 21) * 0.7) * dt);
     this.pitch = damp(this.pitch, dive > 0 ? -0.05 - dive * 0.62 : -0.05 - dive * 0.42, 3.4, dt); const a0 = this.air; this.air += (-Math.sin(this.pitch) * 19 - (this.air - MOVE.glideCruise) * (this.air > MOVE.glideCruise ? 0.28 : -0.0) - 0.0062 * this.air * this.air - Math.abs(this.bank) * 0.8) * dt; if (dive === 0 && this.air < MOVE.glideCruise) this.air = damp(this.air, MOVE.glideCruise, 0.9, dt); this.air = clamp(this.air, 4.5, MOVE.glideMax);
     const stall = clamp((MOVE.glideMin + 1.4 - this.air) / 3), sink = 0.95 + stall * 4.6 + Math.abs(this.bank) * 0.5, climb = Math.sin(this.pitch + 0.05) * this.air * 0.95; let vy = climb - sink; if (wind.y > 0) vy = Math.max(vy, 0) * 0.3 + wind.y; this.lift = damp(this.lift, vy, wind.y > 0 ? 3.4 : 5, dt);
-    const v = body.velocity; v.set(Math.sin(this.heading) * this.air * Math.cos(this.pitch) + wind.x, this.lift, Math.cos(this.heading) * this.air * Math.cos(this.pitch) + wind.z); this.yaw = this.heading; const land = body.move(dt, { gravity: false }); if (body.touchingWall) { const s = Math.hypot(v.x, v.z); if (s < this.air * 0.55) { this.air = Math.max(4.5, s); } }
+    const hold = this.hold = damp(this.hold ?? 1, wind.y > 1 && dive < 0.6 ? 0.42 : 1, 5, dt); const v = body.velocity; v.set(Math.sin(this.heading) * this.air * Math.cos(this.pitch) * hold + wind.x, this.lift, Math.cos(this.heading) * this.air * Math.cos(this.pitch) * hold + wind.z); this.yaw = this.heading; const land = body.move(dt, { gravity: false }); if (body.touchingWall) { const s = Math.hypot(v.x, v.z); if (s < this.air * 0.55 * hold) { this.air = Math.max(4.5, s); } }
     if (body.grounded || land) { this.airSpeed = this.air; this.set('ground'); this.motor.canJump = true; ctx.audio.play('land', { vol: 0.5, pos: this.pos }); ctx.fx.particles('dust', this.pos, { count: 8 }); this.hero('play', 'land'); return; }
     if (this.above(1.4) < 0.45 && this.lift < 0 && g.waterAt(this.pos.x, this.pos.z) < this.pos.y - 0.4) { this.airSpeed = this.air; this.set('ground'); return; } if (this.push > 0.3 && this.noGrab <= 0) this.tryGrab(dt);
   }

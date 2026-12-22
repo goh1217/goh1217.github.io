@@ -19,12 +19,14 @@ export class Bot {
   /** Walk along the nav grid. Returns true on arrival. */
   walk(goal, dt, { r = 0.8, sprint = true } = {}) {
     const g = this.g, p = g.player.pos, d = Math.hypot(goal[0] - p.x, goal[2] - p.z); if (d < r && Math.abs(goal[1] - p.y) < 1.2) { this.stop(); this.path = null; return true; }
-    const key = goal.join(); if (this.pathKey !== key || !this.path || (this.pathT -= dt) <= 0) { this.pathKey = key; this.pathT = 1.5; const V = p.clone().constructor; this.path = g.nav.path(p, new V(...goal), { maxNodes: 90000 }) || []; }
+    const key = goal.map(Math.round).join(); if (this.pathKey !== key || !this.path || (this.pathT -= dt) <= 0) { this.pathKey = key; this.pathT = 1.5; const V = p.clone().constructor; this.path = g.nav.path(p, new V(...goal), { maxNodes: 90000 }) || []; }
     while (this.path.length > 1 && Math.hypot(this.path[0].x - p.x, this.path[0].z - p.z) < 0.55) this.path.shift(); const e = this.path[0], q = !e || (this.path.length === 1 && Math.hypot(e.x - p.x, e.z - p.z) < 0.6) || (d < 3.2 && Math.abs(goal[1] - p.y) < 0.5) ? { x: goal[0], z: goal[2] } : e, l = Math.hypot(q.x - p.x, q.z - p.z) || 1; let x = (q.x - p.x) / l, z = (q.z - p.z) / l;
     if (this.last && Math.hypot(p.x - this.last.x, p.z - this.last.z) < 0.01) this.stuck = (this.stuck || 0) + dt; else this.stuck = 0; this.last = { x: p.x, z: p.z }; if (this.stuck > 0.6) { const a = Math.sin(this.t * 3) * 1.4, c = Math.cos(a), s = Math.sin(a); [x, z] = [x * c - z * s, x * s + z * c]; }
     this.go(x, z); if (sprint && !g.player.lock) this.press('sprint', 60); return false;
   }
   foesNear(r = 13) { const p = this.g.player.pos; return this.g.foes.filter((f) => f.aware && !f.dead && f.active && !f.gone && f.near < r && Math.abs(f.pos.y - p.y) < 2.2).sort((a, b) => a.near - b.near); }
+  /** Nothing knee-high between us. */
+  open(f) { const p = this.g.player.pos, V = p.constructor; return this.g.world.lineOfSight(new V(p.x, p.y + 0.55, p.z), new V(f.pos.x, f.pos.y + 0.55, f.pos.z)); }
   /** One tick of fighting. */
   fight(dt) {
     this.t += dt; const g = this.g, p = g.player, s = this.s, foes = this.foesNear(26); if (!foes.length || p.dead) { this.plan = null; return false; }
@@ -55,7 +57,7 @@ export class Bot {
     if (hpK < 0.5 && p.flasks > 0 && !p.busy && !me.crit) { if (idle && (d > 5.5 || (me.state === 'attack' && d > 3) || hpK < 0.25)) { this.press('heal', 60); this.busyUntil = this.t + 1; this.go(-to.x, -to.z); return true; } this.go(-to.x, -to.z); if (this.R() < dt * 1.2 && st > 40) { this.press('sprint', 400); } return true; }
     const range = 1.55 + f.actor.radius; if (me.crit) { if (d < range + 0.6) { this.press('attack', 60); this.busyUntil = this.t + 0.4; this.stop(); } else { this.go(to.x, to.z); this.press('sprint', 60); } return true; }
     // --- offence: punish recovery, poke in neutral, stop with stamina in hand
-    const punish = me.state === 'attack' && idle, guard = f.actor.blocking; if (d > range) { if (st > 45 || d > 6) this.go(to.x, to.z); else this.go(to.z * this.side * 0.6, -to.x * this.side * 0.6); if (d > 7) this.press('sprint', 60); return true; }
+    const punish = me.state === 'attack' && idle, guard = f.actor.blocking; if (d > range || !this.open(f)) { if (!this.open(f)) { this.walk([f.pos.x, f.pos.y, f.pos.z], dt, { r: 0.5, sprint: false }); return true; } if (st > 45 || d > 6) this.go(to.x, to.z); else this.go(to.z * this.side * 0.6, -to.x * this.side * 0.6); if (d > 7) this.press('sprint', 60); return true; }
     if (this.t > this.busyUntil && idle && st > 38 && others < 2) { if (guard && this.R() < 0.6) { this.press('heavy', 500); this.busyUntil = this.t + 1.2; } else { const n = punish ? 2 : 1 + (this.R() < s.greed); for (let i = 0; i < n; i++) this.press('attack', 60, i * 400); this.busyUntil = this.t + n * 0.42 + 0.12 + (punish ? 0 : 0.35 + this.R() * 0.5); } this.go(to.x * 0.3, to.z * 0.3); return true; }
     if (!p.busy) this.go(to.z * this.side * 0.6 - to.x * 0.35, -to.x * this.side * 0.6 - to.z * 0.35); if (this.R() < dt * 0.5) this.side *= -1; return true;
   }
@@ -70,7 +72,7 @@ export class Climber extends Bot {
   use(id, at, dt, r = 0.7) { const g = this.g; if (g.target?.id === id) { this.stop(); if ((this.wait -= dt) <= 0) { this.press('interact', 60); this.wait = 0.8; } return; } this.walk(at, dt, { r: Math.min(r, 0.45), sprint: !near2(g.player.pos, at, 3) }); }
   tick(dt) {
     const g = this.g, p = g.player, f = g.run.flags, M = this.L.MARKERS; if (g.finished) return; if (p.dead) { if (!this.wasDead) { this.wasDead = true; this.died(); } return; } this.wasDead = false;
-    if (g.busyMenu) { this.stop(); if (g.menu && (this.wait -= dt) <= 0) { this.wait = 0.3; const can = g.run.cinders >= g.levelCost(); this.choose(can ? [0, 1, 0, 1, 2][(g.run.levels.vigor + g.run.levels.edge + g.run.levels.breath) % 5] : g.menu.length - 1); } return; }
+    if (g.busyMenu) { this.stop(); if (f.lift) this.next.lift = 1; if (g.menu && (this.wait -= dt) <= 0) { this.wait = 0.3; const can = g.run.cinders >= g.levelCost(); this.choose(can ? [0, 1, 0, 1, 2][(g.run.levels.vigor + g.run.levels.edge + g.run.levels.breath) % 5] : g.menu.length - 1); } return; }
     if (this.fight(dt)) return; if (p.lock) this.press('lock', 60); if (p.busy) return this.stop();
     if (p.actor.hp < p.actor.maxHp * 0.6 && p.flasks > 0 && !g.fight) { this.press('heal', 60); return; } if (p.actor.hp < p.actor.maxHp && p.drinking) return;
     const s = g.run.stain; if (s && !g.fight && near2(p.pos, s.at, 9)) return this.use('stain', s.at, dt);
@@ -78,10 +80,10 @@ export class Climber extends Bot {
     if (!f.litGate) return this.use('shrine', M.shrineGate.stand, dt); this.mark('court shrine');
     if (!f.warden) { if (p.pos.x < -17 && p.pos.z > -8 && p.pos.y > 3.5) this.mark('terrace'); else if (p.pos.z < 0) this.mark('square'); this.walk([-23, 4, 8], dt); return; } this.mark('warden down');
     if (!f.lift && !f.litHall) { if (Math.abs(p.pos.x + 23) < 1.2 && Math.abs(p.pos.z - 30) < 1.2) return this.use('ride', [-23, 4, 30], dt); return this.walk([-23, 4, 30], dt, { r: 0.6 }); }
-    if (f.lift && !this.next.lift) { this.mark('lift'); if (p.pos.y < 0.4 && g.lift.y < 0.05) { if (!near2(p.pos, M.shrineGate.stand, 1)) return this.use('shrine', M.shrineGate.stand, dt); this.next.lift = 1; return this.use('shrine', M.shrineGate.stand, dt); } return this.stop(); }
+    if (f.lift && !this.next.lift) { this.mark('lift'); if (p.pos.y < 0.4 && g.lift.y < 0.05) return this.use('shrine', M.shrineGate.stand, dt); if (p.pos.y < 0.4) return this.stop(); if (!near2(p.pos, [-23, g.lift.y, 30], 2.2)) this.next.lift = 1; return this.stop(); }
     if (!f.litHall) { // back up: by the lift when it is down here, else by the road
       if (p.pos.y < 3 && p.pos.z > 20) { if (g.lift.to !== 0) return this.use('liftLow', M.leverLiftLow.use, dt); if (g.lift.y > 0.01) return this.stop(); if (near2(p.pos, [-23, 0, 30], 0.8)) return this.use('ride', [-23, 0, 30], dt); return this.walk([-23, 0, 30], dt, { r: 0.5 }); }
-      if (near2(p.pos, [-23, g.lift.y, 30], 2) && g.lift.y !== g.lift.to) return this.stop(); if (p.pos.y > 7.4) this.mark('rampart'); if (!f.gate && p.pos.z < -25) return this.use('gate', M.leverGate.use, dt); return this.use('shrine2', M.shrineHall.stand, dt); }
+      if (near2(p.pos, [-23, g.lift.y, 30], 2) && g.lift.y !== g.lift.to) return this.stop(); if (p.pos.y > 3.5 && p.pos.z > 27 && p.pos.x < -20) return Math.abs(p.pos.x + 23) > 0.5 ? this.go(Math.sign(-23 - p.pos.x), 0) : this.go(0, -1); if (p.pos.y > 7.4) this.mark('rampart'); if (!f.gate && p.pos.z < -25) return this.use('gate', M.leverGate.use, dt); return this.use('shrine2', M.shrineHall.stand, dt); }
     this.mark('hall shrine'); if (!f.gate) return this.use('gate', M.leverGate.use, dt); this.mark('great gate'); if (!f.kingDead) return this.use('veil', M.veil.at, dt);
     this.mark('king down'); if (g.ember.visible) this.use('ember', g.ember.position.toArray().map((v, i) => (i === 1 ? p.pos.y : v)), dt, 1); else this.stop();
   }

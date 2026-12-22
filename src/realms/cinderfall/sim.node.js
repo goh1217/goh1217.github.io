@@ -1,6 +1,7 @@
 // Node harness: the real game code (player, foes, bosses, hazards, progress) with the renderer, sound and DOM stubbed out.
 // Used by tools/verify/cinderfall.mjs and by balance runs. Never imported by the game itself.
 import { registerHooks } from 'node:module';
+import { builtCharacter } from '../../characters/switch.js';
 import { readFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 const ENV = `import * as THREE from 'three'; export const envAssets = []; export async function buildEnv(ctx, L) { const movers = {}; for (const k in L.MOVERS) movers[k] = new THREE.Object3D(); let heat = 0; return { movers, group: new THREE.Group(), materials: {}, get heat() { return heat; }, setHeat(v) { heat = v; }, lampOn() {}, lightShrine() {}, update() {}, dispose() {} }; }`;
@@ -25,7 +26,7 @@ export async function createSim({ difficulty = 'standard', run = null, storage =
   const log = [], store = new E.SaveStore(storage), time = new E.GameTime(), input = new E.Input({}), sim = { log, done: null, deaths: 0, toasts: 0 }; if (run) store.scope('cinderfall').set('run', run); input.active = true;
   let dying = null, choice = null; const say = (k) => (...a) => { log.push([+time.now.toFixed(2), k, ...a.filter((x) => typeof x === 'string')]); };
   const ctx = { scene: new THREE.Scene(), camera: new THREE.PerspectiveCamera(58, 16 / 9, 0.08, 400), renderer: null, difficulty, save: store.scope('cinderfall'), saves: store, time, input, settings: {}, events: new E.Emitter(), touch: null, quality: { tier: 'low', particles: 0 }, debug: { enabled: true, god: false }, atmosphere: { set() {} }, track: (x) => x, sky: () => quiet(), sun: () => quiet(), player: null,
-    assets: { gltf: (u) => (existsSync(PUB + u) ? glb(u) : Promise.reject(new Error('missing ' + u))), json: async (u) => JSON.parse(readFileSync(PUB + u)), texture: async () => new THREE.Texture() }, audio: quiet({ occluder: null }), fx: quiet(),
+    assets: { gltf: async (u) => { const id = builtCharacter(u); if (id) return (await import('../../characters/build.js')).buildCharacter({ texture: async () => new THREE.Texture() }, id); return (existsSync(PUB + u) ? glb(u) : Promise.reject(new Error('missing ' + u))); }, json: async (u) => JSON.parse(readFileSync(PUB + u)), texture: async () => new THREE.Texture() }, audio: quiet({ occluder: null }), fx: quiet(),
     ui: quiet({ host: { botting: true }, root: null, toast: say('toast'), title: say('title'), subtitle: say('say'), objective: say('goal'), prompt(t) { this.promptText = t; }, choice: (o) => new Promise((res) => { choice = { ...o, res: (i) => { choice = null; res(i); } }; sim.choice = choice; }), cancelChoice: () => { sim.choice = null; choice?.res(-1); } }),
     die: (o) => { if (!dying) { dying = { t: 0, ...o }; input.enabled = false; ctx.ui.cancelChoice(); sim.deaths++; log.push([+time.now.toFixed(2), 'die', o.cause, o.hint]); } }, complete: (r) => { sim.done = r; log.push([+time.now.toFixed(2), 'complete', r.rank]); }, exit() {} };
   const inst = await realm.create(ctx), g = inst.debug.g; inst.start(); Object.assign(sim, { g, ctx, inst, realm, input, store });

@@ -91,7 +91,7 @@ export class Foe {
     const out = [], hug = this.hugT > 0.9; let sum = 0; for (const [id, m] of Object.entries(this.spec.moves)) { if (!m.w || (m.phase || 1) > this.phase) continue; const reach = m.range[1]; if (d < m.range[0] || d > reach + (m.lunge || 0) * 0.55) continue; let w = m.w; if (id === this.lastMove) w *= 0.3; if (this.eager > 0) w *= m.punish ? 5 : 0.6; if (m.hug) w *= hug ? 5 : 0.35; sum += w; out.push([id, w]); } let r = this.R() * sum; for (const [id, w] of out) if ((r -= w) <= 0) return id; return out[0]?.[0] || null;
   }
   engage(dt) {
-    const g = this.g, p = g.player, s = this.spec, d = this.near, n = g.now; this.cool -= dt; this.eager -= dt; this.hugT = d < 1.7 + this.actor.radius ? (this.hugT || 0) + dt : 0; if ((this.seeT = (this.seeT || 0) - dt) <= 0) { this.seeT = 0.15; this.seen = this.sees(); if (this.seen) this.lastSeen = n; } const level = Math.abs(p.pos.y - this.pos.y) < 0.55;
+    const g = this.g, p = g.player, s = this.spec, d = this.near, n = g.now; this.cool -= dt; this.eager -= dt; this.hugT = d < 1.7 + this.actor.radius ? (this.hugT || 0) + dt : 0; if ((this.seeT = (this.seeT || 0) - dt) <= 0) { this.seeT = 0.15; this.seen = this.sees(); this.clear = this.seen && g.world.lineOfSight(_a.copy(this.pos).setY(this.pos.y + 0.55), _b.copy(p.pos).setY(p.pos.y + 0.55)); if (this.seen) this.lastSeen = n; } const level = Math.abs(p.pos.y - this.pos.y) < 0.55;
     if (p.dead || g.safe) { g.director.release(this); if (this.t > 1.2) this.giveUp(); this.face(p.pos, 2, dt); return; }
     const home = Math.hypot(this.spawn.at[0] - this.pos.x, this.spawn.at[2] - this.pos.z); if (!s.boss && (n - this.lastSeen > 6 || home > 30)) return this.giveUp();
     // a drink or a whiff is an invitation
@@ -101,9 +101,9 @@ export class Foe {
     const hasTok = this.cool <= 0 || this.eager > 0 ? g.director.request(this) : false;
     if (hasTok) {
       if (level && this.seen) { const id = this.pick(d); if (id && Math.abs(this.actor.angleTo(p.pos)) < 1.0 && g.director.clear(n + s.moves[id].wind * this.D.windup)) return this.start(id); }
-      const sp = s.speed * (d > 6 ? 1.25 : this.eager > 0 ? 1.3 : 1); if (d > 1.25 + this.actor.radius) this.toward(p.pos, sp, dt, level && this.seen); this.face(p.pos, 6, dt); if (n - this.tokenAt > 5) { g.director.release(this); this.cool = 0.6; } return;
+      const sp = s.speed * (d > 6 ? 1.25 : this.eager > 0 ? 1.3 : 1); if (d > 1.25 + this.actor.radius) this.toward(p.pos, sp, dt, level && this.clear); this.face(p.pos, 6, dt); if (n - this.tokenAt > 5) { g.director.release(this); this.cool = 0.6; } return;
     }
-    if (!level || !this.seen) { if (d > 2.5) this.toward(p.pos, s.speed * 0.9, dt, false); return; }
+    if (!level || !this.clear) { if (d > 2.5 || !this.clear) this.toward(p.pos, s.speed * 0.9, dt, false); return; }
     this.ring(dt, d);
   }
   /** Circle, hold distance, hesitate: pressure without crowding. */
@@ -126,7 +126,8 @@ export class Foe {
   #attack(dt) {
     const m = this.mv, g = this.g, p = g.player, a = this.actor, W = m.windup, t = this.t, d = this.near; if (!m) return; const ct = t < W ? m.h0 * wind(t / W) : m.h0 + (t - W), pt = t - dt < W ? m.h0 * wind(Math.max(0, t - dt) / W) : m.h0 + (t - dt - W); this.ct = ct; if (this.entry) { this.entry.time = Math.min(pt, m.meta.duration - 0.002); this.entry.speed = dt > 0 ? (ct - pt) / dt : 0; }
     if (t < W * 0.82) this.face(p.pos, m.track, dt); else if (t < W) this.face(p.pos, m.track * 0.28, dt);
-    if (this.once('tell', W - 0.36)) { const tip = this.tip(V()); if (m.tell === 'red') { g.ctx.fx.particles('flash', tip, { scale: 0.7, color: [[7, 0.7, 0.2], [3, 0.1, 0.05]] }); g.ctx.fx.light(tip, 0xff3018, 18, 260); } else g.ctx.fx.particles('glint', tip, { scale: this.spec.brute ? 1.5 : 1 }); }
+    if (m.tell === 'red' && this.once('tell2', W - 0.2)) g.ctx.fx.particles('flash', this.tip(V()), { scale: 0.9, color: [[7, 0.7, 0.2], [3, 0.1, 0.05]] });
+    if (this.once('tell', W - 0.36)) { const tip = this.tip(V()); if (m.tell === 'red') { g.ctx.fx.particles('flash', tip, { scale: 1.1, color: [[7, 0.7, 0.2], [3, 0.1, 0.05]] }); g.ctx.fx.light(tip, 0xff3018, 18, 260); } else g.ctx.fx.particles('glint', tip, { scale: this.spec.brute ? 1.5 : 1 }); }
     // close the gap late in the wind-up, so distance is a tool but not a cheat
     let v = dt > 0 ? (travelBetween(m.meta, pt, ct) * (m.meta.travelUnit ? 0 : this.scale)) / dt : 0; if (m.lunge && t > W * 0.55 && t < W) { const own = travelBetween(m.meta, ct, m.h1) * this.scale, reach = m.range[1] * 0.62 + 0.2, need = clamp(d - own - reach, 0, m.lunge); v += Math.min(need / Math.max(W - t, 0.05), m.lunge / (W * 0.3)); } if (d < 0.75 + this.actor.radius && v > 0) v *= 0.1; if (!m.leap) { a.facing(_a); this.vel.copy(_a).multiplyScalar(v); }
     this.onAttackTick?.(dt, m, ct); if (this.state !== 'attack') return;
