@@ -7,6 +7,9 @@
     "verify:seo": "node tools/verify-seo.mjs",
     "verify:horror": "node tools/verify-horror.mjs",
     "dev": "vite",
+    "dev:swarm": "vite --config vite.swarm.config.js",
+    "blender": "node tools/dev/blender.mjs",
+    "playtest": "node tools/dev/playtest.mjs",
     "build": "vite build",
     "preview": "vite preview",
     "compress-models": "bash tools/compress-models.sh"

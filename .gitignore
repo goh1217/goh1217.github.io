@@ -5,3 +5,7 @@ dist/
 
 # Original uncompressed source models (241MB). Compressed copies live in public/models/.
 3dmodels/
+
+__pycache__/
+art/demo/
+.claude/settings.local.json

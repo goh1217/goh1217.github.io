@@ -1,0 +1,282 @@
+{
+"ash_cobble": {
+"tile": 2.0,
+"heightRange": 0.0514,
+"avg": [
+0.442,
+0.426,
+0.41
+],
+"size": 1024
+},
+"ash_ground": {
+"tile": 2.5,
+"heightRange": 0.0475,
+"avg": [
+0.421,
+0.405,
+0.39
+],
+"size": 1024
+},
+"bark": {
+"tile": 1.0,
+"heightRange": 0.0423,
+"avg": [
+0.287,
+0.251,
+0.199
+],
+"size": 1024
+},
+"brick_old": {
+"tile": 1.6,
+"heightRange": 0.0206,
+"avg": [
+0.356,
+0.274,
+0.233
+],
+"size": 1024
+},
+"cloth_heavy": {
+"tile": 0.5,
+"heightRange": 0.0084,
+"avg": [
+0.427,
+0.395,
+0.355
+],
+"size": 1024
+},
+"dirt": {
+"tile": 2.0,
+"heightRange": 0.0305,
+"avg": [
+0.283,
+0.227,
+0.179
+],
+"size": 1024
+},
+"flagstone": {
+"tile": 2.4,
+"heightRange": 0.029,
+"avg": [
+0.339,
+0.319,
+0.29
+],
+"size": 1024
+},
+"gold_tarnished": {
+"tile": 0.8,
+"heightRange": 0.0043,
+"avg": [
+0.677,
+0.522,
+0.295
+],
+"size": 1024
+},
+"grass_soil": {
+"tile": 2.0,
+"heightRange": 0.0475,
+"avg": [
+0.251,
+0.237,
+0.139
+],
+"size": 1024
+},
+"iron_rusted": {
+"tile": 1.0,
+"heightRange": 0.0062,
+"avg": [
+0.269,
+0.219,
+0.196
+],
+"size": 1024
+},
+"leather_worn": {
+"tile": 0.5,
+"heightRange": 0.0035,
+"avg": [
+0.233,
+0.158,
+0.11
+],
+"size": 1024
+},
+"marble_tiles": {
+"tile": 2.0,
+"heightRange": 0.009,
+"avg": [
+0.422,
+0.406,
+0.375
+],
+"size": 1024
+},
+"paint_chipped": {
+"tile": 1.2,
+"heightRange": 0.0022,
+"avg": [
+0.578,
+0.535,
+0.467
+],
+"size": 1024
+},
+"parquet": {
+"tile": 1.5,
+"heightRange": 0.0108,
+"avg": [
+0.374,
+0.26,
+0.168
+],
+"size": 1024
+},
+"planks_dark": {
+"tile": 2.0,
+"heightRange": 0.02,
+"avg": [
+0.206,
+0.159,
+0.126
+],
+"size": 1024
+},
+"plaster": {
+"tile": 2.0,
+"heightRange": 0.0165,
+"avg": [
+0.66,
+0.601,
+0.5
+],
+"size": 1024
+},
+"plaster_ruined": {
+"tile": 2.0,
+"heightRange": 0.0181,
+"avg": [
+0.629,
+0.568,
+0.471
+],
+"size": 1024
+},
+"rock_cliff": {
+"tile": 4.0,
+"heightRange": 0.5191,
+"avg": [
+0.332,
+0.299,
+0.262
+],
+"size": 1024
+},
+"rock_mossy": {
+"tile": 2.0,
+"heightRange": 0.1368,
+"avg": [
+0.303,
+0.304,
+0.242
+],
+"size": 1024
+},
+"roof_slate": {
+"tile": 2.0,
+"heightRange": 0.0339,
+"avg": [
+0.261,
+0.269,
+0.271
+],
+"size": 1024
+},
+"sand": {
+"tile": 2.0,
+"heightRange": 0.0392,
+"avg": [
+0.641,
+0.55,
+0.416
+],
+"size": 1024
+},
+"steel_worn": {
+"tile": 0.8,
+"heightRange": 0.0033,
+"avg": [
+0.449,
+0.438,
+0.431
+],
+"size": 1024
+},
+"stone_blocks": {
+"tile": 2.0,
+"heightRange": 0.0426,
+"avg": [
+0.432,
+0.409,
+0.366
+],
+"size": 1024
+},
+"stone_plain": {
+"tile": 1.5,
+"heightRange": 0.0118,
+"avg": [
+0.455,
+0.429,
+0.381
+],
+"size": 1024
+},
+"wallpaper": {
+"tile": 1.6,
+"heightRange": 0.0108,
+"avg": [
+0.283,
+0.302,
+0.24
+],
+"size": 1024
+},
+"wallpaper_torn": {
+"tile": 1.6,
+"heightRange": 0.0133,
+"avg": [
+0.308,
+0.317,
+0.252
+],
+"size": 1024
+},
+"wood_carved": {
+"tile": 1.0,
+"heightRange": 0.0206,
+"avg": [
+0.19,
+0.122,
+0.078
+],
+"size": 1024
+},
+"wood_dark": {
+"tile": 1.0,
+"heightRange": 0.0022,
+"avg": [
+0.214,
+0.153,
+0.113
+],
+"size": 1024
+}
+}
