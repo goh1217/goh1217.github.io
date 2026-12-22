@@ -3,7 +3,7 @@ import { V } from './rig.js';
 import { Body, TAU, PI, abs, at, box, bump, cos, grid, lathe, lerp, max, noise, oval, plate, pow, sin, ss, table, tube } from './geo.js';
 import { TORSO, chain, cloakW, cloth, robeW } from './parts.js';
 export const KEEPER = { scale: 1.12 };
-const ROBE = [0.5, 0.52, 0.66], INNER = [0.2, 0.2, 0.28], TRIM = [1.5, 1.1, 0.6];
+const ROBE = [0.36, 0.43, 0.68], INNER = [0.14, 0.17, 0.28], TRIM = [1.5, 1.1, 0.6];
 export function keeper(rig, mats) {
   const B = new Body(rig, { cloth: 0.32, gold: 0.4 }), K = 'cloth';
   // under robe: bodice and a long closed skirt pooling at the floor
@@ -16,8 +16,8 @@ export function keeper(rig, mats) {
   B.add(K, tube(pts, (t, a) => { const i = t * 7, r = lerp(sr[Math.floor(i)], sr[Math.min(Math.floor(i) + 1, 7)], i % 1) * (1 + 0.06 * sin(a * 7)); return r * (1 + 0.55 * t * t * max(-cos(a - 0.2), 0)) * 0.9; }, 22, { up: V(1, 0.7, 0), caps: false, shade: (t, a) => 0.85 + 0.2 * sin(a * 7) }), { mirror: true, w: B.near(['shoulderL', 'upperarmL', 'forearmL', 'handL'], 5), tint: ROBE }); B.add('gold', tube(Array.from({ length: 23 }, (_, i) => { const a = (i / 22) * TAU, n = V(1, 0.7, 0).addScaledVector(d2, -V(1, 0.7, 0).dot(d2)).normalize(), b = d2.clone().cross(n), r = 0.145 * 0.9 * (1 + 0.55 * max(-cos(a - 0.2), 0)) * (1 + 0.06 * sin(a * 7)); return pts[7].clone().addScaledVector(n, cos(a) * r).addScaledVector(b, sin(a) * r); }), 0.006, 5, { caps: false }), { mirror: true, w: B.near(['forearmL', 'handL'], 5), tint: TRIM });
   hand(B, 'glow');
   // mantle and long back cloak
-  cloth(B, K, (u, v) => { const a = PI + lerp(2.75, -2.75, u), r = lerp(0.13, 0.27, pow(v, 0.7)); return [sin(a) * r * 1.12, 1.53 - 0.26 * v - 0.05 * v * abs(sin(a)), cos(a) * r * 0.86 - 0.01]; }, { nu: 44, nv: 9, folds: 9, amp: 0.012, torn: 0.05, w: (p) => { const s = ss(0.1, 0.24, abs(p.x)) * 0.55, L = p.x > 0; return { chest: 1 - s, [L ? 'shoulderL' : 'shoulderR']: s * 0.6, [L ? 'upperarmL' : 'upperarmR']: s * 0.4 }; }, tint: [0.36, 0.37, 0.52] });
-  cloth(B, K, (u, v) => { const a = PI + lerp(1.25, -1.25, u), r = lerp(0.2, 0.42, pow(v, 0.8)); return [sin(a) * r * 1.1, 1.46 - 1.42 * v, cos(a) * r * 0.95 - 0.03 - 0.06 * v]; }, { nu: 32, nv: 18, folds: 6, amp: 0.026, torn: 0.05, w: cloakW, tint: [0.3, 0.31, 0.45], seed: 4 });
+  cloth(B, K, (u, v) => { const a = PI + lerp(2.75, -2.75, u), r = lerp(0.13, 0.27, pow(v, 0.7)); return [sin(a) * r * 1.12, 1.53 - 0.26 * v - 0.05 * v * abs(sin(a)), cos(a) * r * 0.86 - 0.01]; }, { nu: 44, nv: 9, folds: 9, amp: 0.012, torn: 0.05, w: (p) => { const s = ss(0.1, 0.24, abs(p.x)) * 0.55, L = p.x > 0; return { chest: 1 - s, [L ? 'shoulderL' : 'shoulderR']: s * 0.6, [L ? 'upperarmL' : 'upperarmR']: s * 0.4 }; }, tint: [0.24, 0.29, 0.5] });
+  cloth(B, K, (u, v) => { const a = PI + lerp(1.25, -1.25, u), r = lerp(0.2, 0.42, pow(v, 0.8)); return [sin(a) * r * 1.1, 1.46 - 1.42 * v, cos(a) * r * 0.95 - 0.03 - 0.06 * v]; }, { nu: 32, nv: 18, folds: 6, amp: 0.026, torn: 0.05, w: cloakW, tint: [0.2, 0.25, 0.43], seed: 4 });
   cloth(B, K, (u, v) => [(u - 0.5) * (0.13 + 0.03 * v), 1.34 - 1.12 * v, 0.165 + 0.13 * ss(0, 1, v) - 0.03 * bump(v - 0.25, 0.2)], { nu: 8, nv: 18, folds: 1, amp: 0.006, torn: 0.03, w: (p) => (p.y > 1.02 ? BW(p) : robeW(0.3, 1.02)(p)), tint: [0.85, 0.78, 0.68] });
   for (const s of [-1, 1]) B.add('gold', tube(Array.from({ length: 12 }, (_, i) => { const v = i / 11; return [s * 0.5 * (0.13 + 0.03 * v), 1.34 - 1.08 * v, 0.171 + 0.13 * ss(0, 1, v) - 0.03 * bump(v - 0.25, 0.2)]; }), 0.005, 4), { w: (p) => (p.y > 1.02 ? BW(p) : robeW(0.3, 1.02)(p)), tint: TRIM });
   // hood: deep pointed cowl round an empty glow

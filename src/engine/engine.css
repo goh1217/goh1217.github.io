@@ -1,7 +1,7 @@
 /* Shell UI for every realm. Realms may set --accent and --tint on ctx.ui.root's parent via realm.theme. */
 .pq { --accent: #d9b56a; --ink: #0b0d10; --paper: #ece4d3; --dim: #a39d90; --serif: 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif; --sans: 'Segoe UI', system-ui, -apple-system, sans-serif; position: fixed; inset: 0; overflow: hidden; background: #000; color: var(--paper); font: 15px/1.5 var(--sans); user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; touch-action: none; overscroll-behavior: none; }
 .pq * { box-sizing: border-box; } .pq-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; outline: none; touch-action: none; }
-.pq-layer { position: absolute; inset: 0; pointer-events: none; } .pq-hud { z-index: 10; } .pq-shell { z-index: 12; } .pq-touch { z-index: 14; } .pq-screens { z-index: 30; }
+.pq-layer { position: absolute; inset: 0; pointer-events: none; } .pq-hud { z-index: 10; } .pq-shell { z-index: 15; } .pq-touch { z-index: 14; } .pq-screens { z-index: 30; }
 .pq button { font: inherit; color: inherit; cursor: pointer; pointer-events: auto; } .pq button:focus-visible, .pq input:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .pq-fade { position: absolute; inset: 0; background: #000; opacity: 0; z-index: 20; pointer-events: none; transition: opacity linear; }
 /* --- prompts, toasts, subtitles --- */

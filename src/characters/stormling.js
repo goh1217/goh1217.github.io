@@ -13,7 +13,7 @@ export function stormlingRig() {
   }
   r.bone('weaponR', 'handR', V(-0.208, 0.05, 0.34), V(-0.21, 0.045, 0.5), up).bone('weaponL', 'head', V(0, 0.6, 0.66), V(0, 0.55, 0.82), up); return r;
 }
-const HIDE = [0.42, 0.47, 0.62], PALE = [0.72, 0.76, 0.9], SLATE = [0.3, 0.34, 0.46];
+const HIDE = [0.05, 0.085, 0.18], PALE = [0.5, 0.6, 0.8], SLATE = [0.055, 0.09, 0.18];
 export function stormling(rig, mats) {
   const B = new Body(rig, { hide: 0.42, slate: 0.5 }), R = rand(3), H = rig.head, T = rig.tail, trunkW = B.near(['hips', 'spine', 'chest', 'neck'], 5, 0.03);
   // trunk: tucked waist, huge withers, thick neck
@@ -31,7 +31,7 @@ export function stormling(rig, mats) {
   const hw = { w: { head: 1 } }, hm = rig.M.head, HT = table([[-0.1, 0.075, 0.075, 0], [0, 0.098, 0.088, 0.005], [0.1, 0.092, 0.075, 0.01], [0.18, 0.06, 0.05, 0.008], [0.27, 0.045, 0.036, 0.004], [0.33, 0.032, 0.022, -0.004]]);
   B.add('hide', grid(16, 16, (u, v) => { const a = u * TAU, y = lerp(-0.1, 0.335, v), [rx, rz, zc] = HT(y), brow = 0.02 * bump(y - 0.115, 0.03) * bump(abs(a > PI ? a - TAU : a) - 0.75, 0.4), [x, z] = oval(a, rx * (v > 0.99 ? 0.2 : 1), rz * (v > 0.99 ? 0.2 : 1), 0.86); const flat = z < 0 && y > 0.1 ? 0.45 : 1; return [x + sin(a) * brow, y, z * flat + zc + brow]; }), { ...hw, on: 'head', tint: HIDE });
   B.add('hide', grid(12, 8, (u, v) => { const a = u * TAU, y = lerp(-0.02, 0.215, v), r = table([[0, 0.07], [0.5, 0.05], [1, 0.022]])(v)[0], [x, z] = oval(a, r, 0.028 * (1 - 0.4 * v)); return [x, y, z > 0 ? z * 0.25 : z]; }), { on: 'jaw', w: { jaw: 1 }, tint: SLATE });
-  for (let i = 0; i < 6; i++) for (const s of [1, -1]) { const y = 0.13 + i * 0.034, x = s * (HT(y)[0] * 0.78); B.add('slate', spike(0.03 + 0.02 * (i === 4), 0.006, 4), { ...hw, on: 'head', m: at(x, y, -0.012, -PI / 2), tint: [2, 1.9, 1.7] }); if (i < 5) B.add('slate', spike(0.028 + 0.016 * (i === 3), 0.0055, 4), { on: 'jaw', m: at(s * (0.05 - i * 0.007), 0.06 + i * 0.033, 0.0, PI / 2), w: { jaw: 1 }, tint: [2, 1.9, 1.7] }); }
+  for (let i = 0; i < 6; i++) for (const s of [1, -1]) { const y = 0.13 + i * 0.034, x = s * (HT(y)[0] * 0.78); B.add('slate', spike(0.03 + 0.02 * (i === 4), 0.006, 4), { ...hw, on: 'head', m: at(x, y, -0.012, -PI / 2), tint: [1.3, 1.3, 1.25] }); if (i < 5) B.add('slate', spike(0.028 + 0.016 * (i === 3), 0.0055, 4), { on: 'jaw', m: at(s * (0.05 - i * 0.007), 0.06 + i * 0.033, 0.0, PI / 2), w: { jaw: 1 }, tint: [1.3, 1.3, 1.25] }); }
   B.add('glow', lathe([[0.001, -0.016], [0.014, 0], [0.001, 0.016]], 6), { on: 'head', m: at(0.062, 0.125, 0.036, 0.3, 0, 0.35, [0.8, 1.3, 0.8]), mirror: true, w: { head: 1 }, grime: 0 }); B.add('glow', tube([[0, 0.02, -0.006], [0, 0.1, -0.012], [0, 0.17, -0.01]], () => [0.03, 0.006], 6, { up: V(1, 0, 0) }), { on: 'head', w: { head: 1 }, grime: 0 }); // throat light
   for (const [y, z, l, rz, ry] of [[-0.02, 0.05, 0.24, 0.55, 2.75], [0.03, 0.055, 0.17, 0.8, 2.6]]) B.add('slate', tube([[0, 0, 0], [0.03, -0.08 * (l / 0.2), 0.03], [0.05, -0.17 * (l / 0.2), 0.035], [0.045, -0.25 * (l / 0.2), 0.0]], (t) => 0.022 * (1 - 0.93 * t), 5, { hard: true, shade: (t) => 0.7 + 0.7 * t }), { on: 'head', m: at(0.07, y, z), mirror: true, w: { head: 1 }, tint: SLATE });
   // quills: slate shards swept back along the spine, taller at the withers; the tallest glow
