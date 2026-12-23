@@ -1,8 +1,8 @@
 // All balance numbers live here. Seconds, metres, hit points.
 export const DIFFICULTY = {
   story: { dmg: 0.58, hp: 0.8, windup: 1.2, tokens: 1, punish: 0.25, rest: 1.35, iframes: 0.38, parry: 0.26, flasks: 5 },
-  standard: { dmg: 1, hp: 1, windup: 1, tokens: 2, punish: 0.65, rest: 1, iframes: 0.3, parry: 0.18, flasks: 3, king: { dmg: 0.95, hp: 0.94, windup: 1, rest: 1.08 } },
-  nightmare: { dmg: 1.35, hp: 1.18, windup: 0.92, tokens: 2, punish: 0.95, rest: 0.72, iframes: 0.27, parry: 0.15, flasks: 3, king: { dmg: 0.82, hp: 0.87, windup: 1.07, rest: 1.35 } }, // king: multipliers on top, his duel is already the hardest thing here
+  standard: { dmg: 1, hp: 1, windup: 1, tokens: 2, punish: 0.65, rest: 1, iframes: 0.3, parry: 0.18, flasks: 3, king: { dmg: 0.88, hp: 0.88, windup: 1, rest: 1.08 } },
+  nightmare: { dmg: 1.35, hp: 1.18, windup: 0.92, tokens: 2, punish: 0.95, rest: 0.72, iframes: 0.27, parry: 0.15, flasks: 3, king: { dmg: 0.76, hp: 0.8, windup: 1.07, rest: 1.35 } }, // king: multipliers on top, his duel is already the hardest thing here
 };
 export const PLAYER = {
   hp: 100, stamina: 100, regen: 44, regenDelay: 0.5, run: 4.7, sprint: 7.1, strafe: 3.9, blockSpeed: 1.9, drinkSpeed: 1.7, sprintCost: 11,

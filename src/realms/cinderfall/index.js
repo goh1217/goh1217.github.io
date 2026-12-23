@@ -14,8 +14,12 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), M = L.MARKERS, _v
 const FRESH = () => ({ shrine: null, levels: { vigor: 0, edge: 0, breath: 0 }, cinders: 0, stain: null, items: [], flags: {}, deaths: 0, kingDeaths: 0, time: 0, stats: { parries: 0, crits: 0, perfect: 0, flasks: 0, kills: 0 }, mercy: false, talk: 0 });
 
 /** What the lens collides with. A wall's inner face is culled from behind, so the lens may sink into thick masonry: with your back to it you still see yourself. */
-const seeThrough = (world) => { const o = V(), q = V(); return { sphereCast(from, dir, len, r) {
-  const h = world.sphereCast(from, dir, len, r); if (!h || r < 0.23) return h; o.copy(from).addScaledVector(dir, h.distance + r + 0.12); let deep = 0; for (const d of [0.3, 0.55, 0.8]) { q.copy(o).addScaledVector(dir, d - 0.12); if (!L.inMasonry(q, 0.1)) break; deep = d; } h.distance = Math.min(len, h.distance + Math.max(0, deep - 0.05)); return h; } }; };
+/** Hung lanterns: nothing the hero can touch, but a lens inside one sees only glare. */
+const LANTERNS = L.DECOR.filter((d) => d.type === 'walllamp' || d.type === 'hanglamp').map((d) => { const out = d.type === 'walllamp' ? 0.4 : 0; return V(d.at[0] + Math.sin(d.yaw || 0) * out, d.at[1] - (out ? 0 : 0.95), d.at[2] + Math.cos(d.yaw || 0) * out); });
+const pastLantern = (from, dir, len, r) => { let best = len; const R = r + 0.3; for (const c of LANTERNS) { const x = c.x - from.x, y = c.y - from.y, z = c.z - from.z, along = x * dir.x + y * dir.y + z * dir.z, d2 = x * x + y * y + z * z; if (along <= 0 || d2 < R * R || along - R > best) continue; const off = d2 - along * along; if (off < R * R) best = Math.min(best, along - Math.sqrt(R * R - off)); } return best; };
+const seeThrough = (world) => { const o = V(), q = V(), wall = masonry(world, o, q); return { sphereCast(from, dir, len, r) { const h = wall(from, dir, len, r), d = r < 0.23 ? len : pastLantern(from, dir, h ? h.distance : len, r); if (d >= (h ? h.distance : len)) return h; return h ? Object.assign(h, { distance: d }) : { distance: d }; } }; };
+const masonry = (world, o, q) => (from, dir, len, r) => {
+  const h = world.sphereCast(from, dir, len, r); if (!h || r < 0.23) return h; o.copy(from).addScaledVector(dir, h.distance + r + 0.12); let deep = 0; for (const d of [0.3, 0.55, 0.8]) { q.copy(o).addScaledVector(dir, d - 0.12); if (!L.inMasonry(q, 0.1)) break; deep = d; } h.distance = Math.min(len, h.distance + Math.max(0, deep - 0.05)); return h; };
 
 class Game {
   now = 0; foes = []; targets = []; targetsAll = []; safe = false; inCombat = false; hints = {}; movers = {}; doors = {}; busyMenu = false;

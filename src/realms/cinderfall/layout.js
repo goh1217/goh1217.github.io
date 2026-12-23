@@ -260,7 +260,8 @@ export const NAV_BOUNDS = { minX: -34.07, maxX: 27, minZ: -73.13, maxZ: 73, minY
 export const NAV_AGENT = { cell: 0.4, radius: 0.34 }; // coarser grids disconnect the tower stair
 export const SOLIDS = solids, DECOR = decor, LIGHTS = lights;
 export const zoneAt = (p) => ZONES.find((z) => p.x >= z.min[0] && p.x <= z.max[0] && p.y >= z.min[1] - 0.2 && p.y <= z.max[1] && p.z >= z.min[2] && p.z <= z.max[2]) || null;
-const MASS = solids.filter((s) => s.kind === 'box' && s.part === 'wall' && s.vis !== false && s.max[0] - s.min[0] > 0.9 && s.max[2] - s.min[2] > 0.9);
+// house fronts are left out: their shutters and frames would hang in front of a lens sunk behind them
+const MASS = solids.filter((s) => s.kind === 'box' && s.part === 'wall' && s.vis !== false && !s.facade && s.max[0] - s.min[0] > 0.9 && s.max[2] - s.min[2] > 0.9);
 /** Is this point inside a thick wall, at least `m` from its faces? */
 export const inMasonry = (p, m = 0) => MASS.some((s) => p.x > s.min[0] + m && p.x < s.max[0] - m && p.y > s.min[1] && p.y < s.max[1] - m && p.z > s.min[2] + m && p.z < s.max[2] - m);
 /** Build static collision. world: CollisionWorld (build() is called here). */
