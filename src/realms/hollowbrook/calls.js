@@ -179,4 +179,10 @@ export function clueText(run, clue) {
   const p = run.places, v = run.vars;
   return { clock: `The clock in ${p.clock} should say ${v.hour}.`, bells: `The bells in ${p.bells}: ${v.b1}, ${v.b2}, ${v.b3}.`, ribbon: `The wrong doll in ${p.dolls} wears a ${v.ribbon} ribbon.`, eyes: `The wrong doll in ${p.dolls}: ${v.eyes.replace('Her eyes', 'eyes').replace('are ', '')}` }[clue] || null;
 }
+/** What the Caller says in its own voice, outside a call. */
+export const CALLER_LINES = { stay: 'Stay on the line.', murmur: (last) => ['Still there?', `I liked ${last || 'the hall'} better.`, 'Do not hang up on me.'] };
+export const FAREWELL = 'Hollowbrook exchange, closing down. Mind the step, dear.';
+export const GUIDE_LINES = { stair: 'The main stair has fallen. Take the servants\' stair, dear, far end of the corridor.', drop: 'It is only a little drop, lamb. Put down the light and jump.', cellar: 'Reeve. Go down, not out. The cellar runs under them all.', boiler: 'Pell. Through the boiler room. The coal stair is behind the boiler.', door: 'One. Two. Three. Hall, then the big door. I will hold the line.' };
+/** How far a stolen voice slows when the mask comes off. */
+export const MASK_RATE = 0.8;
 export const lineTime = (t) => Math.max(1.7, 0.75 + t.length * 0.05);

@@ -6,6 +6,7 @@ import { SCORES } from './scores.js';
 import { impulse, SR } from './dsp.js';
 import { rng, clamp } from '../util.js';
 import RenderWorker from './render.worker.js?worker';
+import { clipKey, gapAfter, sentences } from './lines.js';
 
 const REVERBS = {
   none: null, room: { time: 0.5, bright: 5200, dark: 1500, size: 0.012, wet: 0.6 }, corridor: { time: 0.9, bright: 4800, dark: 1200, size: 0.02, pre: 0.012, wet: 0.8 }, manor: { time: 1.3, bright: 3800, dark: 700, size: 0.03, pre: 0.012, wet: 0.8 }, hall: { time: 2.3, bright: 5200, dark: 800, size: 0.05, pre: 0.022, wet: 1 },
@@ -14,7 +15,7 @@ const REVERBS = {
 const posOf = (p) => (p?.isVector3 ? p : p?.isObject3D ? p.getWorldPosition(p.userData.__ap ||= p.position.clone()) : p?.pos || (typeof p === 'function' ? p() : p));
 
 export class AudioEngine {
-  bufs = new Map(); voices = new Set(); #jobs = new Map(); #id = 0; #ir = new Map(); #last = {}; score = null; intensity = 0; occluder = null;
+  bufs = new Map(); clips = new Map(); talking = {}; spoken = 0; voices = new Set(); #jobs = new Map(); #id = 0; #ir = new Map(); #last = {}; score = null; intensity = 0; occluder = null;
   constructor(settings) { this.settings = settings; }
   /** Create the graph. Safe to call before a user gesture; unlock() resumes it. */
   init() {
@@ -22,11 +23,11 @@ export class AudioEngine {
     const lim = (this.limiter = c.createDynamicsCompressor()); lim.threshold.value = -9; lim.knee.value = 6; lim.ratio.value = 9; lim.attack.value = 0.003; lim.release.value = 0.18; lim.connect(c.destination); this.meterNode = c.createAnalyser(); this.meterNode.fftSize = 2048; lim.connect(this.meterNode);
     this.master = G(lim); this.world = G(this.master); // world is muffled as a whole by lowpass(), e.g. low health or underwater
     this.muffle = c.createBiquadFilter(); this.muffle.type = 'lowpass'; this.muffle.frequency.value = 20000; this.muffle.Q.value = 0.5; this.world.disconnect(); this.world.connect(this.muffle).connect(this.master);
-    this.sfx = G(this.world); this.duckNode = G(this.master); this.musicBus = G(this.duckNode); this.ambBus = G(this.world); this.uiBus = G(this.master); this.revIn = c.createGain(); this.revOut = G(this.world); this.applySettings();
+    this.sfx = G(this.world); this.duckNode = G(this.master); this.musicBus = G(this.duckNode); this.ambBus = G(this.world); this.uiBus = G(this.master); this.revIn = c.createGain(); this.revOut = G(this.world); this.applySettings(); this.#loadVoices();
     try { this.workers = Array.from({ length: (navigator.hardwareConcurrency || 2) > 4 ? 2 : 1 }, () => { const w = new RenderWorker(); w.onmessage = (e) => this.#done(e.data); return w; }); } catch { this.workers = []; }
     return this;
   }
-  async unlock() { this.init(); if (this.ctx.state !== 'running' && !this.paused) await this.ctx.resume().catch(() => {}); }
+  async unlock() { this.init(); this.#loadVoices(); if (this.ctx.state !== 'running' && !this.paused) await this.ctx.resume().catch(() => {}); }
   suspend() { this.paused = true; this.ctx?.suspend(); } resume() { this.paused = false; this.ctx?.resume().catch(() => {}); }
   /** Pause menu: hush the world but keep interface sounds. */
   setPaused(v) { if (!this.ctx) return; const t = this.ctx.currentTime; this.world.gain.setTargetAtTime(v ? 0 : 1, t, 0.05); this.duckNode.gain.cancelScheduledValues(t); this.duckNode.gain.setTargetAtTime(v ? 0.3 : 1, t, 0.1); }
@@ -61,7 +62,7 @@ export class AudioEngine {
   #voice(name, s, buffer, o, loop) {
     const c = this.ctx, t = c.currentTime + (o.delay || 0), src = c.createBufferSource(); src.buffer = buffer; src.loop = loop; const base = (o.rate ?? 1) * (1 + (Math.random() * 2 - 1) * (o.jitter ?? 0.04)); src.playbackRate.value = base;
     const g = c.createGain(), lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 20000; lp.Q.value = 0.3; const V = s.vol; g.gain.value = 0; g.gain.setValueAtTime(o.fade ? 0 : V * (o.vol ?? 1), t); if (o.fade) g.gain.linearRampToValueAtTime(V * (o.vol ?? 1), t + o.fade);
-    src.connect(lp).connect(g); const bus = o.bus === 'ui' || name.startsWith('ui_') ? this.uiBus : o.bus === 'amb' ? this.ambBus : this.sfx; let out = g, pn = null; const p = posOf(o.pos), send = c.createGain(); send.gain.value = (o.wet ?? s.wet) * (bus === this.uiBus ? 0 : 1);
+    (o.insert ? o.insert(src) : src).connect(lp).connect(g); const bus = o.bus === 'ui' || name.startsWith('ui_') ? this.uiBus : o.bus === 'amb' ? this.ambBus : this.sfx; let out = g, pn = null; const p = posOf(o.pos), send = c.createGain(); send.gain.value = (o.wet ?? s.wet) * (bus === this.uiBus ? 0 : 1);
     if (p) { pn = c.createPanner(); pn.panningModel = o.hrtf ? 'HRTF' : 'equalpower'; pn.distanceModel = 'inverse'; pn.refDistance = o.ref ?? s.ref; pn.maxDistance = 400; pn.rolloffFactor = o.rolloff ?? 1.15; this.#place(pn, p, 0); g.connect(pn); out = pn; const far = c.createPanner(); far.panningModel = 'equalpower'; far.distanceModel = 'inverse'; far.refDistance = pn.refDistance * 2.2; far.rolloffFactor = 0.9; this.#place(far, p, 0); g.connect(far).connect(send); pn.far = far; } // reverb falls off slower than the dry sound: distance you can hear
     else if (o.pan) { pn = c.createStereoPanner(); pn.pan.value = o.pan; g.connect(pn); out = pn; g.connect(send); } else g.connect(send);
     out.connect(bus); send.connect(this.revIn); src.start(t, loop && !o.sync ? Math.random() * buffer.duration * 0.9 : 0);
@@ -73,6 +74,32 @@ export class AudioEngine {
   speak({ text = '', syllables, pitch = 120, rate = 5.2, seed = 1, phone = true, menace = 0, breath = 0.12, scale = 1, ...o } = {}) {
     this.init(); const n = clamp(syllables ?? Math.round(text.length / 3.1), 2, 60), params = { pitch, syllables: n, rate, phone, menace, breath, scale }, h = { duration: n / rate + 0.4, stop() { this.dead = true; } }; const e = this.#get(`v:${seed}:${JSON.stringify(params)}`, { kind: 'speech', params, seed }, 60);
     h.ready = e.p.then(() => { if (!e.buf || h.dead || this.ctx.state !== 'running') return; const v = this.#voice('speech', { vol: 0.7, wet: phone ? 0 : 0.25, ref: 3 }, e.buf, { jitter: 0, ...o }, false); h.stop = v.stop; }); this.scope?.add(h); return h;
+  }
+  // ---- recorded speech (public/voice, made by `npm run voices`)
+  #loadVoices() { return (this.voiceP ||= fetch('/voice/index.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({})).then((v) => (this.voiceIndex = v))); }
+  #clip(who, key) { // decoded clips are big, so keep only the latest
+    const id = `${who}/${key}`, had = this.clips.get(id); if (had) { this.clips.delete(id); this.clips.set(id, had); return had; }
+    const p = fetch(`/voice/${id}.mp3`).then((r) => { if (!r.ok) throw new Error(`voice ${id}: ${r.status}`); return r.arrayBuffer(); }).then((b) => this.ctx.decodeAudioData(b)).catch(() => { this.clips.delete(id); return null; }); this.clips.set(id, p); if (this.clips.size > 48) this.clips.delete(this.clips.keys().next().value); return p;
+  }
+  #pieces(who, text) { const idx = this.voiceIndex?.[who]; if (!idx) return null; const out = sentences(text).map((s) => { const key = clipKey(s); return { key, s: idx[key] / 100, gap: gapAfter(s) }; }); return out.every((p) => p.s) ? out : null; }
+  /** Seconds a recorded line lasts, or 0 when it has no recording. rate as in talk. */
+  talkTime(who, text, rate = 1) { this.#loadVoices(); const p = this.#pieces(who, text); return p ? p.reduce((t, c, i) => t + c.s / rate + (i ? p[i - 1].gap : 0), 0) : 0; }
+  /** Fetch lines ahead so they start at once. */
+  async warmTalk(who, texts) { this.init(); await this.#loadVoices(); for (const t of texts) for (const p of this.#pieces(who, t) || []) this.#clip(who, p.key); }
+  /**
+   * Say a line with the speaker's recorded clips. Without a recording it murmurs instead (opts.murmur: speak() options), or stays silent if murmur is not given.
+   * opts: phone (telephone tone), menace 0..1 (slower, deeper, broken up), rate, pos, vol. Returns {voiced, duration, stop(fade)}. One line at a time per channel (opts.channel, default 'talk').
+   */
+  talk(who, text, { phone = false, menace = 0, rate = 1, murmur = null, channel = 'talk', ...o } = {}) {
+    this.init(); this.#loadVoices(); this.talking[channel]?.stop(0.08); const list = this.#pieces(who, text); if (!list) { const m = murmur && this.speak({ text, phone, menace, ...o, ...murmur }); const h = { voiced: false, duration: m?.duration || 0, stop: (f) => m?.stop(f) }; this.talking[channel] = h; return h; }
+    const live = [], h = { voiced: true, who, text, duration: this.talkTime(who, text, rate), stop: (f = 0.12) => { h.dead = true; for (const v of live) v.stop(f); } }; this.talking[channel] = h; this.scope?.add(h);
+    h.ready = Promise.all(list.map((p) => this.#clip(who, p.key))).then((bufs) => { if (h.dead || this.ctx.state !== 'running') return; if (bufs.some((b) => !b)) { if (murmur) this.speak({ text, phone, menace, ...o, ...murmur }); return; } let at = 0; bufs.forEach((b, i) => { live.push(this.#voice('talk', { vol: phone ? 0.85 : 0.95, wet: phone ? 0 : 0.22, ref: 4 }, b, { jitter: 0, ...o, rate, delay: at, insert: phone || menace > 0.3 ? (src) => this.#line(src, phone, menace) : null }, false)); at += b.duration / rate + list[i].gap; }); h.started = true; this.spoken++; });
+    return h;
+  }
+  /** Telephone band, plus grit when something else is holding the receiver. */
+  #line(src, phone, menace) {
+    const c = this.ctx; let n = src; if (phone) { const hp = c.createBiquadFilter(), lp = c.createBiquadFilter(), mid = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 330; lp.type = 'lowpass'; lp.frequency.value = 3300; mid.type = 'peaking'; mid.frequency.value = 1700; mid.gain.value = 5; n = n.connect(hp).connect(mid).connect(lp); }
+    if (menace > 0.3) { const k = 2 + menace * 14, ws = c.createWaveShaper(); ws.curve = Float32Array.from({ length: 257 }, (_, i) => Math.tanh((i / 128 - 1) * k) / Math.tanh(k) * (1 - menace * 0.35)); n = n.connect(ws); } return n;
   }
   // ---- space
   /** none room corridor manor hall chapel cave courtyard outdoor; crossfades. */

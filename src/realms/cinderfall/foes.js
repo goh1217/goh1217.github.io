@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { CombatActor, WeaponSweep, arcHit, PathFollower, clamp, wrapAngle, approachAngle } from '../../engine/index.js';
 import { FOES } from './tuning.js';
 import { travelBetween } from './player.js';
+import { RUNNER } from './speech.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), _a = V(), _b = V(), _c = V();
 /** Wind-up curve: snap into the pose, hang there, then whip through. Share of the clip's anticipation reached at x (0..1). */
 const wind = (x) => (x >= 1 ? 1 : x < 0.5 ? 0.8 * (1 - (1 - x / 0.5) ** 2.2) : 0.8 + 0.2 * ((x - 0.5) / 0.5) ** 2.4);
@@ -160,7 +161,7 @@ export class Foe {
 export class Runner extends Foe {
   engage(dt) {
     const g = this.g, R = this.spawn.route, p = g.player, q = R[this.leg]; if (p.dead) { this.giveUp(); return; }
-    if (q && !this.spoke) { this.spoke = true; g.say('Tithe Runner', 'Not mine! Not mine to give!', 1800); }
+    if (q && !this.spoke) { this.spoke = true; g.say('Tithe Runner', RUNNER, 1800, 'runner', { pos: this.pos }); }
     if (q) { if (Math.hypot(q[0] - this.pos.x, q[2] - this.pos.z) < 0.7) { this.leg++; return; } this.toward(_c.set(...q).clone(), this.spec.speed * (this.near < 3 ? 1.08 : this.near > 11 ? 0.55 : 0.92), dt, false); if (this.R() < dt * 5) g.ctx.fx.particles('spark', V().copy(this.pos).setY(this.pos.y + 0.9), { count: 3, power: 0.35 }); return; }
     this.face(p.pos, 8, dt); if (!this.posed) { this.posed = true; this.anim.play('rest_in', { fade: 0.2, force: true }); }
   }

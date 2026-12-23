@@ -3,14 +3,15 @@ import * as THREE from 'three';
 import { clamp } from '../../engine/index.js';
 import { Foe } from './foes.js';
 import { ARENA } from './layout.js';
-const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), BARKS = ['Your interest is noted.', 'Rounded up.', 'A processing fee.', 'Late. Again.', 'I keep every receipt.'];
+import { KING } from './speech.js';
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), BARKS = KING.barks;
 export class King extends Foe {
   reset() { super.reset(); this.taken = 0; this.turned = false; this.introT = 0; this.posed = false; this.air = false; this.lift = 0; this.castN = 0; }
   sense() {}
-  begin(first) { this.set('intro'); this.first = first; this.aware = true; this.lastSeen = this.g.now; this.anim.play('brute_idle', { fade: 0.2 }); this.introT = first ? 3.2 : 0.9; if (first) { this.g.ctx.audio.play('boss_intro'); this.g.ctx.time.after(0.5, () => this.g.ctx.ui.title('The Tithe King', 'He counted the city until it was gone')); this.g.ctx.time.after(1.2, () => this.g.say('The Tithe King', 'You are in arrears.')); } }
+  begin(first) { this.set('intro'); this.first = first; this.aware = true; this.lastSeen = this.g.now; this.anim.play('brute_idle', { fade: 0.2 }); this.introT = first ? 3.2 : 0.9; if (first) { this.g.ctx.audio.play('boss_intro'); this.g.ctx.time.after(0.5, () => this.g.ctx.ui.title('The Tithe King', 'He counted the city until it was gone')); this.g.ctx.time.after(1.2, () => this.g.say('The Tithe King', KING.arrears, undefined, 'king')); } }
   special(dt) {
     const g = this.g, s = this.state; if (s === 'intro') { if (this.first && this.once('roar', 1.5)) { this.anim.play('brute_roar', { fade: 0.2, speed: 1.25 }); } if (this.first && this.once('sound', 2.1)) { g.ctx.audio.play('boss_roar', { pos: this.pos }); g.ctx.fx.shake(0.5); } this.face(g.player.pos, 2, dt); if (this.t > this.introT) { this.set('engage'); this.cool = 0.4; } return; }
-    if (this.phase === 1 && this.actor.hp < this.actor.maxHp * 0.52 && !this.dead && !['held', 'phase', 'stagger'].includes(s) && !(s === 'attack' && !this.mv.done)) { this.phase = 2; g.director.release(this); this.set('phase'); this.air = false; this.lift = 0; this.actor.iframes(2.7); this.actor.poise = this.actor.maxPoise; this.parriedN = 0; this.anim.stopUpper(0.1); this.anim.play('brute_roar', { fade: 0.18, force: true }); g.say('The Tithe King', 'Then burn with the rest of it.'); g.onPhase?.(this); }
+    if (this.phase === 1 && this.actor.hp < this.actor.maxHp * 0.52 && !this.dead && !['held', 'phase', 'stagger'].includes(s) && !(s === 'attack' && !this.mv.done)) { this.phase = 2; g.director.release(this); this.set('phase'); this.air = false; this.lift = 0; this.actor.iframes(2.7); this.actor.poise = this.actor.maxPoise; this.parriedN = 0; this.anim.stopUpper(0.1); this.anim.play('brute_roar', { fade: 0.18, force: true }); g.say('The Tithe King', KING.burn, undefined, 'king'); g.onPhase?.(this); }
     if (s === 'phase') { this.face(g.player.pos, 1.5, dt); if (this.once('blast', 0.85)) { const fx = g.ctx.fx; g.ctx.audio.play('boss_roar', { pos: this.pos, rate: 0.9 }); g.ctx.audio.play('explosion', { pos: this.pos, vol: 0.8 }); fx.shake(0.8); fx.flash(0xff8a40, 260, 0.35); fx.particles('shock', V().copy(this.pos).setY(this.pos.y + 0.1), { scale: 2.2 }); fx.particles('embers', V().copy(this.pos).setY(this.pos.y + 1.4), { count: 60, power: 2.5 }); g.env.setHeat(1); const p = g.player, d = this.near; if (d < 6) p.actor.knock.add(V().subVectors(p.pos, this.pos).setY(0).normalize().multiplyScalar(13 * (1 - d / 8))); } if (this.t > 2.35) { this.set('engage'); this.cool = 0; this.lastMove = null; if (this.near > 5) this.queue = 'windfall'; } }
   }
   engage(dt) { if (this.queue) { const q = this.queue; this.queue = null; return this.start(q); } super.engage(dt); }
@@ -28,7 +29,7 @@ export class King extends Foe {
   start(id, chained) { this.jump = null; super.start(id, chained); }
   endAttack() { this.jump = null; this.air = false; this.lift = 0; super.endAttack(); }
   onStagger(k) { this.jump = null; this.air = false; this.lift = 0; super.onStagger(k); }
-  onLanded(h, m) { if (h.result !== 'hit' && h.result !== 'stagger') return; const g = this.g, n = Math.min(g.run.cinders, Math.round(12 + g.run.cinders * 0.09)); if (n > 0) { g.addCinders(-n); this.taken += n; g.ctx.fx.particles('pickup', V().copy(g.player.pos).setY(g.player.pos.y + 1.2), { count: 8 }); g.ctx.ui.toast(`${n} cinders levied`); if (this.R() < 0.4) g.say('The Tithe King', BARKS[Math.floor(this.R() * BARKS.length)]); } void m; }
+  onLanded(h, m) { if (h.result !== 'hit' && h.result !== 'stagger') return; const g = this.g, n = Math.min(g.run.cinders, Math.round(12 + g.run.cinders * 0.09)); if (n > 0) { g.addCinders(-n); this.taken += n; g.ctx.fx.particles('pickup', V().copy(g.player.pos).setY(g.player.pos.y + 1.2), { count: 8 }); g.ctx.ui.toast(`${n} cinders levied`); if (this.R() < 0.4) g.say('The Tithe King', BARKS[Math.floor(this.R() * BARKS.length)], undefined, 'king', { pos: this.pos }); } void m; }
   critHit(d, by, p) { super.critHit(d, by, p); if (this.taken > 0) { this.g.addCinders(this.taken); this.g.ctx.ui.toast(`${this.taken} cinders taken back`); this.taken = 0; } this.g.ctx.fx.particles('pickup', p, { count: 24, power: 1.6 }); this.g.ctx.audio.play('coin_burst', { pos: p }); }
 }
 export class Warden extends Foe {

@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { CollisionWorld, CharacterMotor, ThirdPersonCamera, moveToWorld, CharacterAnimator, damp, smoothstep, wrapAngle, lerp } from '../engine/index.js';
 import { loadRealm } from '../realms/registry.js';
-import { useGame } from '../store.js';
+import { useGame, nodeOf } from '../store.js';
 import { SPAWN, EMBERS, GATES, LANTERN, inward } from './layout.js';
 import { gateFrom, bestOf, defaultPick, arrivals, countEmbers, objectiveFor } from './state.js';
 import { envAssets, HERO, CLIPS, makeMaterials, refine, refineHero, buildRoom } from './env.js';
@@ -68,6 +68,12 @@ export default {
         if (!s.b1 && s.t > 2.2) { s.b1 = true; wave = 0; fx.flash(0xffe2b0, 900, 0.5); fx.shake(0.45); audio.play('victory'); ui.title('The Archive is lit', 'Every shelf, every name'); } if (skip && s.t < 6.4 && s.t > 0.5) s.t = 6.4;
         if (!s.b2 && s.t > 8.2) { s.b2 = true; game().startDialogue('keeper', 'finale'); } if (s.b2 && !game().activeNpcId && !game().panel) { save.set('finaleSeen', true); endScene(); cam.first = true; body.teleport(0, 0.1, 9); motor.yaw = Math.PI; cam.snapBehind(Math.PI, -0.05); goal(); } }
     };
+    // whoever is talking says the line on screen; the next lines load while this one plays
+    let said = '', beside = null; const voice = (g) => {
+      if (g.nearbyNpcId !== beside) { beside = g.nearbyNpcId; const first = beside && nodeOf(beside, 'start')?.lines; if (first) audio.warmTalk(beside, first.slice(0, 2)); }
+      const node = g.activeNpcId && nodeOf(g.activeNpcId, g.nodeId), text = node?.lines?.[g.lineIndex], id = text ? `${g.activeNpcId}/${g.nodeId}/${g.lineIndex}` : ''; if (id === said) return; said = id; audio.talking.talk?.stop(0.1); if (!text) return;
+      const who = cast.list?.find((c) => c.id === g.activeNpcId), h = audio.talk(g.activeNpcId, text, { pos: g.activeNpcId === 'keeper' && g.nodeId === 'finale' ? undefined : who?.pos?.clone().setY(1.6) }); if (h.voiced) audio.duck(0.35, h.duration * 1000); audio.warmTalk(g.activeNpcId, node.lines.slice(g.lineIndex + 1));
+    }; const hush = useGame.subscribe(voice);
     const talkKeys = () => { const g = game(), send = (d) => window.dispatchEvent(new CustomEvent('dialogue', { detail: d })); if (!g.activeNpcId) return; if (input.pressed('interact')) send('advance'); const y = input.move.y; if (Math.abs(y) > 0.5 && !talkKeys.y) send(y > 0 ? 'up' : 'down'); talkKeys.y = Math.abs(y) > 0.5; };
 
     const card = (id) => { const g = info[id], rec = ctx.saves.records(id); game().setGate({ ...g, sel: defaultPick(g, save.get('last', {})[id]), difficulties: g.difficulties.map((d) => ({ ...d, best: rec[d.id] || null })) }); };
@@ -100,7 +106,7 @@ export default {
           else if (near?.who) { const c = near.who; ui.prompt(c.statue ? '{interact} About Goh Chang Zhe' : `{interact} Talk to ${c.npc.name}`); if (input.pressed('interact')) { audio.play('ui_open'); if (c.statue) ctx.portfolio(c.npc.panel); else { motor.yaw = Math.atan2(c.pos.x - body.position.x, c.pos.z - body.position.z); game().startDialogue(c.id); } } } else ui.prompt(null);
         }
       },
-      dispose() { alive = false; cast.dispose(); lantern.dispose(); game().setGate(null); game().setHub(null); game().closeDialogue(); },
+      dispose() { alive = false; hush(); cast.dispose(); lantern.dispose(); game().setGate(null); game().setHub(null); game().closeDialogue(); },
       debug: { castList: () => cast.list, state: () => ({ gates: Object.fromEntries(EMBERS.map((id) => [id, info[id].status])), reasons: EMBERS.map((id) => info[id].reason), cast: Object.fromEntries(cast.list.map((c) => [c.id, c.state])), castMs: Object.fromEntries(cast.list.map((c) => [c.id, c.ms])), near: near?.gate || near?.who?.id || null, scene: scn?.type || null, queue: queue.length, embers: countEmbers(home), lantern: +lantern.level.toFixed(2) }), cam, look: (yaw, pitch = -0.06) => { cam.yaw = yaw; cam.pitch = pitch; cam.first = true; }, lanternAt: LANTERN, wrapAngle },
     };
   },

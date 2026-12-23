@@ -1,0 +1,23 @@
+{
+  "_": "base: Zira (female), David or Mark (male). size: below 1 is a bigger, deeper voice, above 1 smaller and higher. rate: speaking speed. kbps: file quality.",
+  "ines": { "base": "Zira", "size": 1.0, "rate": 1.05, "kbps": 24 },
+  "alder": { "base": "Zira", "size": 0.87, "rate": 0.92, "kbps": 24 },
+  "reeve": { "base": "David", "size": 0.88, "rate": 0.92, "kbps": 24 },
+  "pell": { "base": "Mark", "size": 0.96, "rate": 1.0, "kbps": 24 },
+  "wren": { "base": "Zira", "size": 1.24, "rate": 0.95, "kbps": 24 },
+  "you": { "base": "Mark", "size": 1.06, "rate": 1.08, "kbps": 24 },
+  "caller": { "base": "David", "size": 0.72, "rate": 0.82, "kbps": 24 },
+  "king": { "base": "David", "size": 0.74, "rate": 0.86, "kbps": 40 },
+  "tower": { "base": "Mark", "size": 0.8, "rate": 0.95, "kbps": 40 },
+  "runner": { "base": "Mark", "size": 1.24, "rate": 1.25, "kbps": 40 },
+  "clerk": { "base": "Mark", "size": 0.92, "rate": 0.95, "kbps": 32 },
+  "guide": { "base": "David", "size": 0.93, "rate": 1.08, "kbps": 40 },
+  "mentor": { "base": "Mark", "size": 0.9, "rate": 0.95, "kbps": 40 },
+  "champion": { "base": "David", "size": 0.83, "rate": 0.95, "kbps": 40 },
+  "proj_bizview": { "base": "Mark", "size": 0.94, "rate": 1.15, "kbps": 40 },
+  "proj_solar": { "base": "David", "size": 0.79, "rate": 1.0, "kbps": 40 },
+  "proj_safelah": { "base": "Mark", "size": 1.02, "rate": 1.05, "kbps": 40 },
+  "proj_kolejcare": { "base": "Zira", "size": 1.09, "rate": 1.04, "kbps": 40 },
+  "forgemaster": { "base": "David", "size": 0.77, "rate": 1.02, "kbps": 40 },
+  "keeper": { "base": "Zira", "size": 0.82, "rate": 0.85, "kbps": 40 }
+}

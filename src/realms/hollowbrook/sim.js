@@ -4,7 +4,7 @@ import { CollisionWorld, CharacterMotor } from '../../engine/collision.js';
 import { NavGrid } from '../../engine/nav.js';
 import { Emitter, clamp, damp, rng, wrapAngle } from '../../engine/util.js';
 import * as L from './layout.js';
-import { makeRun, script, CALLS, CALL_BY_ID, clueText, lineTime, NOTES, BELL_NAMES, PEOPLE, HOURS } from './calls.js';
+import { makeRun, script, CALLS, CALL_BY_ID, clueText, lineTime, NOTES, BELL_NAMES, PEOPLE, HOURS, MASK_RATE } from './calls.js';
 import { Caller } from './caller.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), _a = V(), _b = V();
@@ -148,6 +148,8 @@ export class HollowSim {
   // ---- telephones
   #range(a) { return a[0] + (a[1] - a[0]) * this.rng(); }
   #pathLen(a, b) { const p = this.nav.path(a, b); if (!p) return 99; let l = 0; for (let i = 1; i < p.length; i++) l += p[i].distanceTo(p[i - 1]); return l; }
+  /** Seconds a recorded line lasts. The game sets this; without sound it is 0 and lines keep their reading time. */
+  talkTime = () => 0;
   hint() { const s = Object.values(this.seals).find((q) => !q.solved); if (!s) return 'Go up. The exchange is open.'; const p = this.run.places[s.kind], w = { clock: 'The clock', bells: 'The bell board', dolls: 'The dolls\' table' }[s.kind], c = s.kind === 'dolls' ? [this.clues.ribbon, this.clues.eyes].filter(Boolean).map((x) => x.text).join(' ') : this.clues[s.kind]?.text; return c || `${w} is in ${p}.`; }
   known(k) { return k === 'dolls' ? !!(this.clues.ribbon && this.clues.eyes) : !!this.clues[k]; }
   get allKnown() { return ['clock', 'bells', 'dolls'].every((k) => this.seals[k].solved || this.known(k)); }
@@ -179,14 +181,14 @@ export class HollowSim {
   tellHeard(k) { if (this.call) (this.call.tells ||= new Set()).add(k); }
   #talk(dt, cmd) {
     const c = this.call, s = c.s; c.t -= dt; const C = this.caller; if (cmd.use && c.i >= 0 && c.mode !== 'mask') return this.#hangup(); if (C.state === 'hunt' && C.dist < 3 && s.clue !== 'tutorial') { /* the player must let go of the receiver themselves: it is one key */ }
-    if (cmd.item && !c.asked && c.i >= 0 && c.mode === 'line' && !(!s.truth && c.i >= s.lines.length - 1)) { c.asked = true; c.mode = 'ask'; c.resume = c.t > lineTime(s.lines[c.i].text) * 0.35 ? c.i - 1 : c.i; c.t = 0.5 + lineTime(s.ask.q) * 0.75; this.emit('askQ', { q: s.ask.q }); return; }
+    if (cmd.item && !c.asked && c.i >= 0 && c.mode === 'line' && !(!s.truth && c.i >= s.lines.length - 1)) { c.asked = true; c.mode = 'ask'; c.resume = c.t > lineTime(s.lines[c.i].text) * 0.35 ? c.i - 1 : c.i; c.t = Math.max(0.5 + lineTime(s.ask.q) * 0.75, this.talkTime('you', s.ask.q) + 0.25); this.emit('askQ', { q: s.ask.q }); return; }
     if (c.t > 0) return;
-    if (c.mode === 'ask') { c.mode = 'answer'; c.t = lineTime(s.ask.a) + 0.35; if (s.ask.tell) this.tellHeard(s.ask.tell); this.emit('line', { s, text: s.ask.a, tell: s.ask.tell, answer: true, dur: c.t }); return; }
+    if (c.mode === 'ask') { c.mode = 'answer'; c.t = Math.max(lineTime(s.ask.a), this.talkTime(s.who, s.ask.a)) + 0.35; if (s.ask.tell) this.tellHeard(s.ask.tell); this.emit('line', { s, text: s.ask.a, tell: s.ask.tell, answer: true, dur: c.t }); return; }
     if (c.mode === 'answer') { c.mode = 'line'; c.i = c.resume; }
     if (c.mode === 'mask') return this.#endCall();
     const done = s.lines[c.i]; if (done && s.truth && s.clue !== 'tutorial' && s.clue !== 'help' && !this.clues[s.clue] && this.#carries(s, c.i)) this.#learn(s.clue);
     c.i++; const line = s.lines[c.i]; if (!line) { this.stats.trusted = (this.stats.trusted || 0) + 1; this.#log(s, 'trusted'); this.emit('goodbye', { s }); return this.#endCall(); }
-    if (line.tell) this.tellHeard(line.tell); c.t = lineTime(line.text) + 0.35; this.noise(this.player.pos, 3, 'talk'); this.emit('line', { s, text: line.text, tell: line.tell, i: c.i, dur: c.t }); if (!s.truth && c.i === s.lines.length - 1) { c.mode = 'mask'; this.#fooled(); }
+    if (line.tell) this.tellHeard(line.tell); c.t = Math.max(lineTime(line.text), this.talkTime(s.who, line.text, !s.truth && c.i === s.lines.length - 1 ? MASK_RATE : 1)) + 0.35; this.noise(this.player.pos, 3, 'talk'); this.emit('line', { s, text: line.text, tell: line.tell, i: c.i, dur: c.t }); if (!s.truth && c.i === s.lines.length - 1) { c.mode = 'mask'; this.#fooled(); }
   }
   #carries(s, i) { const v = this.run.vars, w = { clock: [v.hour], bells: [v.b1, v.b2, v.b3], ribbon: [v.ribbon], eyes: ['eyes are'] }[s.clue], t = s.lines[i].text.toLowerCase(); return w.every((x) => t.includes(x.toLowerCase())); }
   #learn(k) { this.clues[k] = { text: clueText(this.run, k) }; this.emit('clue', { kind: k, text: this.clues[k].text }); }
