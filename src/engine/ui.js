@@ -1,6 +1,7 @@
 // ctx.ui: realm HUD root plus toasts, subtitles, prompts, choices; and the shell screens (load, pause, death, results).
 import './engine.css';
 import { keyName, ACTIONS } from './input.js';
+import { WORK } from '../data/links.js';
 const h = (tag, cls = '', html = '') => { const e = document.createElement(tag); if (cls) e.className = cls; if (html) e.innerHTML = html; return e; };
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 export const fmtTime = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
@@ -24,6 +25,11 @@ export class UI {
   /** Interaction hint, e.g. prompt('{interact} Answer'); prompt(null) hides. Tapping it presses interact. */
   prompt(text) { if (text === this.lastPrompt && this.host.input.device === this.lastDev) return; this.lastPrompt = text; this.lastDev = this.host.input.device; this.pr.classList.toggle('on', !!text); if (text) this.pr.innerHTML = this.glyphs(text); this.host.touch?.hot('interact', !!text); }
   objective(text) { if (text === this.lastObj) return; this.lastObj = text; this.obj.classList.toggle('on', !!text); if (!text) return; this.obj.innerHTML = this.glyphs(text); this.obj.classList.remove('new'); void this.obj.offsetWidth; this.obj.classList.add('new'); this.audio.play('objective', { vol: 0.6 }); }
+  /** Quiet side card tying this moment to the real project. bars: [label, 0..100, 'odd'|'next'?]. Never takes input. */
+  workCard({ title, text = '', bars = null, foot = '', ms = 9000 }) {
+    const w = WORK[this.host.realm?.project]; this.hideWork(); const e = (this.work = h('aside', `pq-work${bars ? ' chart' : ''}`, `<small>${esc(w?.name || '')}</small><h3>${esc(title)}</h3>${text ? `<p>${esc(text)}</p>` : ''}${bars ? `<div class="pq-bars">${bars.map(([n, v, k]) => `<span class="${k || ''}"><i style="height:calc((100% - 20px) * ${v / 100})"></i><b>${esc(n)}</b></span>`).join('')}</div>` : ''}${foot ? `<footer>${esc(foot)}</footer>` : ''}`)); this.shell.append(e); this.workOff = setTimeout(() => this.hideWork(), ms); return e;
+  }
+  hideWork() { clearTimeout(this.workOff); this.work?.remove(); this.work = null; }
   /** Big centred area name. */
   title(text, sub = '') { this.titleEl.innerHTML = `<h2>${esc(text)}</h2><i></i>${sub ? `<p>${esc(sub)}</p>` : ''}`; this.titleEl.classList.remove('on'); void this.titleEl.offsetWidth; this.titleEl.classList.add('on'); }
   /**
@@ -72,6 +78,7 @@ export class UI {
   #difficulty(p) { const { host } = this; p.replaceChildren(h('p', '', 'Changing difficulty restarts from the last checkpoint.')); for (const d of host.realm.difficulties) { const b = h('div', 'pq-btns'); b.style.marginTop = 0; b.innerHTML = `<button class="${d.id === host.difficulty ? 'main' : ''}">${esc(d.label)}</button>`; b.firstChild.addEventListener('click', () => host.changeDifficulty(d.id)); p.append(b); } }
   death({ title = 'You fell', cause = '', hint = '' }) { this.screen('pq-death', `<div><h1>${esc(title)}</h1>${cause ? `<p>${esc(cause)}</p>` : ''}${hint ? `<p>${this.glyphs(hint)}</p>` : ''}</div>`); return this.cur; }
   results({ title, rank, time, stats = {}, best, isBest, project, first }, on) {
-    const s = this.screen('solid', `<div class="pq-col"><div class="pq-res"><div class="pq-rank">${esc(rank)}</div><div><div class="pq-kicker">${first ? 'An ember comes home' : 'Realm complete'}</div><h1 style="font-size:clamp(32px,5vw,58px)">${esc(title)}</h1></div><dl><dt>Time</dt><dd>${fmtTime(time)}</dd>${Object.entries(stats).map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}<dt>Best</dt><dd class="${isBest ? 'pq-best' : ''}">${isBest ? 'New best' : `${esc(best.rank)}, ${fmtTime(best.time)}`}</dd></dl></div></div>`); this.buttons(s.firstChild, [project && ['See the project behind this realm', on.project, true], on.leave && ['Return to the Archive', on.leave, !project], ['Play again', on.again]]); setTimeout(() => s.querySelector('.main')?.focus({ focusVisible: false }), 600);
+    this.hideWork(); const w = WORK[project];
+    const s = this.screen('solid', `<div class="pq-col"><div class="pq-res"><div class="pq-rank">${esc(rank)}</div><div><div class="pq-kicker">${first ? 'An ember comes home' : 'Realm complete'}</div><h1 style="font-size:clamp(32px,5vw,58px)">${esc(title)}</h1></div><dl><dt>Time</dt><dd>${fmtTime(time)}</dd>${Object.entries(stats).map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}<dt>Best</dt><dd class="${isBest ? 'pq-best' : ''}">${isBest ? 'New best' : `${esc(best.rank)}, ${fmtTime(best.time)}`}</dd></dl></div>${w ? `<div class="pq-did"><h2>${esc(w.did)}</h2><p>${esc(w.why)}</p></div>` : ''}</div>`); this.buttons(s.firstChild, [project && [w ? `See ${w.name}: demo and code` : 'See the project behind this realm', on.project, true], on.leave && ['Return to the Archive', on.leave, !project], ['Play again', on.again]]); setTimeout(() => s.querySelector('.main')?.focus({ focusVisible: false }), 600);
   }
 }

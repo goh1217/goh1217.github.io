@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { FirstPersonCamera, loadCharacter, characterAssets, moveToWorld, damp, clamp, approachAngle, wrapAngle } from '../../engine/index.js';
 import * as L from './layout.js';
 import { HollowSim, CAUSES } from './sim.js';
+import { SCAM, SAFELAH_FACTS } from '../../data/links.js';
 import { PEOPLE, TELLS, NOTES, HOURS, CALLER_LINES, FAREWELL, MASK_RATE, GUIDE_LINES } from './calls.js';
 import { Env, envAssets } from './env.js';
 import { Bot } from './bot.js';
@@ -13,7 +14,7 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), PI = Math.PI, _a 
 const REVERB = { cellar: 'cave', service: 'corridor', coalstair: 'corridor', hall: 'corridor', landing: 'corridor', foyer: 'manor' };
 const STEP = { wood: 'step_wood', stone: 'step_stone', carpet: 'step_carpet', dirt: 'step_dirt', metal: 'step_metal' };
 export default {
-  id: 'hollowbrook', title: 'Hollowbrook', genre: 'Horror', blurb: 'The telephones still ring here. One caller is lying, and it is already inside.', deathTitle: 'Disconnected', project: 'project:prompt-phishing',
+  id: 'hollowbrook', title: 'Hollowbrook', genre: 'Horror', blurb: 'The telephones still ring here. One caller is lying, and it is already inside.', deathTitle: 'Disconnected', project: 'project:safelah',
   assets: [...characterAssets('caller').map((url) => ({ url, optional: true })), ...envAssets.map((url) => ({ url, optional: true }))], sounds: ['phone_ring', 'phone_pickup', 'phone_hangup', 'line_static', 'line_hum', 'line_hum_low', 'stalker_step', 'stalker_click', 'stalker_scream', 'door_creak', 'door_open', 'door_close', 'heartbeat', 'sting_scare', 'thunder'],
   theme: { accent: '#d9a35a', tint: '#1c1410' }, grade: { saturation: 0.86, contrast: 1.06, exposure: 1.3, vignette: 0.42 }, far: 60,
   controls: {
@@ -54,7 +55,7 @@ class Hollow {
     on('line', ({ s, text, dur, i, answer }) => { const mask = !s.truth && !answer && i === s.lines.length - 1, p = PEOPLE[s.who]; say(mask ? '' : p.name, text, dur * 1000 - 120); { const menace = mask ? 1 : s.truth ? 0 : clamp(0.06 + Math.max(0, i || 0) * 0.07); audio.talk(s.who, text, { phone: true, menace, rate: mask ? MASK_RATE : 1 - menace * 0.12, murmur: { pitch: p.pitch * (mask ? 0.62 : 1), rate: p.rate, scale: p.scale, seed: p.pitch } }); } if (mask) { ui.cancelChoice(); S('line_static', { vol: 0.8 }); S('sting_scare', { vol: 0.5 }); ctx.fx.shake(0.3); this.scare = 1; } else this.#ask(); });
     on('askQ', ({ q }) => { say('You', q, 1800); audio.talk('you', q, { vol: 0.8 }); }); on('goodbye', () => S('phone_hangup', { vol: 0.6 }));
     const endCall = () => { audio.talking.talk?.stop(0.05); ui.cancelChoice(); this.recv.visible = false; this.callLoop?.stop(0.1); this.callLoop = null; this.hud.goal(); };
-    on('callEnd', endCall); on('hangup', (h) => { endCall(); S('phone_hangup', { vol: 0.9 }); if (h.tutorial) return; if (h.right && h.tells) { say('', `You were right. ${h.tells.map((t) => TELLS[t]).filter(Boolean).slice(0, 2).join(' ')}`, 4600); S('stalker_scream', { pos: this.sim.caller.pos, vol: 0.35, rate: 0.8 }); } else if (!h.got) say('', 'A real voice, cut short. They will ring again.', 3600); });
+    on('callEnd', endCall); on('hangup', (h) => { endCall(); S('phone_hangup', { vol: 0.9 }); if (h.tutorial) return; if (h.right && h.tells) { say('', `You were right. ${h.tells.map((t) => TELLS[t]).filter(Boolean).slice(0, 2).join(' ')}`, 4600); S('stalker_scream', { pos: this.sim.caller.pos, vol: 0.35, rate: 0.8 }); this.#scam(h.tells); } else if (!h.got) say('', 'A real voice, cut short. They will ring again.', 3600); });
     on('fooled', () => { ctx.fx.pulse(0.8); }); on('clue', ({ text }) => { ui.toast(text, 'paper'); this.hud.goal(true); this.hud.draw(); });
     on('door', ({ door, open, how }) => { const pos = _a.copy(door.c).setY(door.c.y + 1.1).clone(); S(how === 'burst' ? 'critical' : open ? (how === 'quiet' || how === 'creak' ? 'door_creak' : 'door_open') : 'door_close', { pos, vol: how === 'quiet' ? 0.35 : 0.85, rate: how === 'burst' ? 0.55 : 0.94 + Math.random() * 0.1 }); if (how === 'burst' && this.sim.caller.dist < 8) ctx.fx.shake(0.3); });
     on('doorTry', ({ door, hunt }) => S(hunt ? 'hit_wood' : 'door_locked', { pos: _a.copy(door.c).setY(door.c.y + 1).clone(), vol: hunt ? 1 : 0.55, rate: 0.7 })); on('locked', () => S('door_locked', { vol: 0.7 }));
@@ -142,6 +143,8 @@ class Hollow {
     const pool = Object.keys(all).filter((k) => all[k][0] <= st && !(this.told ||= []).slice(-3).includes(k)).sort(() => Math.random() - 0.5); for (const k of pool) if (all[k][1]() !== false) { this.told.push(k); this.scareT = 58 - st * 9 + Math.random() * 22; return; } this.scareT = 1.5;
   }
   /** The way out is told by the people you believed, one telephone at a time. One of them is not a person. */
+  /** Names the scam trick just beaten, each one once. */
+  #scam(tells) { const k = tells.find((t) => SCAM[t] && !(this.named ||= []).includes(t)); if (!k) return; this.ctx.time.after(1.2, () => { if (this.dead || this.grab || this.won) return; const n = this.named.length; this.named.push(k); this.ctx.ui.workCard({ title: SCAM[k][0], text: SCAM[k][1], foot: SAFELAH_FACTS[n % SAFELAH_FACTS.length] }); }); }
   #guide(dt) {
     const { ctx, sim } = this, F = sim.finale, P = sim.player; if (!F || this.dead || this.grab || this.won) return; this.guideT -= dt;
     const G = (this.guide ||= [

@@ -9,6 +9,7 @@ import { Foe, Runner, Director } from './foes.js';
 import { King, Warden } from './boss.js';
 import { Hazards } from './hazards.js';
 import { Hud } from './hud.js';
+import { BOOKS } from '../../data/links.js';
 import { clerkLines, KING, TOWER } from './speech.js';
 import { DIFFICULTY, FOES, PLAYER, RANKS } from './tuning.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), M = L.MARKERS, _v = V(), _f = V();
@@ -102,6 +103,7 @@ class Game {
       { id: 'veil', at: L2(M.veil.at), r: 2, ok: () => !f().kingDead && this.player.pos.z > -39, label: () => '{interact} Pass through the ash', act: () => this.enterHall() },
       { id: 'stain', at: V(), r: 1.6, ok: () => this.stainMesh.visible, pos: () => this.stainMesh.position, label: () => '{interact} Gather your cinders', act: () => this.takeStain() },
       { id: 'ember', at: V(), r: 2, ok: () => this.ember.visible, pos: () => this.ember.position, label: () => '{interact} Take the ember of Worth', act: () => this.finish() },
+      ...BOOKS.map((b) => ({ id: 'book_' + b.id, at: V(...b.at), r: 1.5, label: () => '{interact} Read the ledger', act: () => { this.player.interact(); this.ctx.audio.play('paper'); this.ctx.ui.workCard?.({ ...b, ms: 12000 }); } })),
       ...this.items.map((i) => ({ id: i.id, at: V(...i.at), r: 1.5, ok: () => i.mesh.visible, label: () => (i.label ? '{interact} ' + i.label : i.big ? '{interact} Take what is left' : '{interact} Gather cinders'), act: () => this.take(i) })),
     ];
   }
