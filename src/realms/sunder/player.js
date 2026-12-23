@@ -28,6 +28,7 @@ export class Player {
   update(dt) {
     const { ctx, body, actor, g } = this, input = ctx.input; if (dt <= 0) { this.look(dt); return; } this.t += dt; this.noGrab = Math.max(0, this.noGrab - dt); this.furled = Math.max(0, (this.furled || 0) - dt); actor.update(dt); if (this.tired && actor.stamina > 25) this.tired = false;
     const mv = g.frozen ? { x: 0, y: 0 } : input.move; moveToWorld(mv, this.cam.yaw, this.wish); this.push = Math.min(1, Math.hypot(mv.x, mv.y));
+    if (body.position.y < -40) g.washAshore('The island let you go.'); // under the sea floor: put back on the last safe ground
     const wind = g.windAt(body.position); this.wind = wind;
     if (actor.dead) { this.motor.update(dt, _w.set(0, 0, 0), { face: this.yaw }); return this.finish(dt); }
     const m = this.mode; if (m === 'mantle') this.mantle(dt); else if (m === 'climb') this.climb(dt); else if (m === 'glide') this.glide(dt); else if (m === 'swim') this.swim(dt); else if (m === 'dodge') this.dodge(dt); else if (m === 'attack') this.attack(dt); else if (m === 'plunge') this.plunge(dt); else this.free(dt);

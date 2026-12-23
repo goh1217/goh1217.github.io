@@ -2,10 +2,14 @@
 import { HollowSim } from '../../src/realms/hollowbrook/sim.js';
 import { Bot, playRun } from '../../src/realms/hollowbrook/bot.js';
 import { CALLS, JACKS, PEOPLE, TELLS, makeRun, script } from '../../src/realms/hollowbrook/calls.js';
-import { buildHouse } from '../../src/realms/hollowbrook/house.js';
+import { buildHouse, stairs } from '../../src/realms/hollowbrook/house.js';
 import * as L from '../../src/realms/hollowbrook/layout.js';
 export default async ({ test, assert }) => {
   const DIFFS = ['story', 'standard', 'nightmare'];
+  test('every stair rail and beam slopes the way its stair does', () => {
+    const seen = [], k = new Proxy({}, { get: (t, n) => (n in t ? t[n] : () => {}), set: (t, n, v) => { t[n] = v; return true; } }); k.box = (mat, w, H, d, x, y, z, o) => { if (o?.rx) seen.push({ d, x, z, rx: o.rx }); };
+    for (const r of L.RAMPS) { seen.length = 0; stairs(k, r); assert.ok(seen.length >= 2, r.id + ' has no rail'); const want = (r.yHigh - r.yLow) / (r.zHigh - r.zLow); for (const s of seen) assert.ok(Math.abs(-Math.tan(s.rx) - want) < 1e-6, r.id + ' rail slopes the wrong way'); }
+  });
   test('every lie shows a spoken tell before the mask; no true call has one', () => { for (const c of CALLS) { assert.ok(PEOPLE[c.who], c.id); const tells = c.lines.slice(0, -1).map((l) => l[1]).filter(Boolean); if (c.truth) assert.ok(!c.lines.some((l) => l[1]) && !c.ask[2], `${c.id} is true but has a tell`); else { assert.ok(tells.length, `${c.id} lies without a tell`); for (const t of tells) assert.ok(TELLS[t], `${c.id} unknown tell ${t}`); } } assert.ok(JACKS.fake.every((j) => TELLS[j[2]])); });
   test('true calls never hurry you', () => { for (const c of CALLS) if (c.truth) for (const [t] of c.lines) assert.ok(!/\b(hurry|quickly|right now|at once)\b/i.test(t), `${c.id}: ${t}`); });
   test('300 seeds: every line resolves and lies never state the true answer', () => { for (let s = 1; s <= 300; s++) for (const d of DIFFS) { const r = makeRun(s, d); assert.notEqual(r.vars.hour, r.vars.xhour); assert.notEqual(r.vars.ribbon, r.vars.xribbon); assert.notEqual(r.seals.bells.order.join(), r.lie.order.join()); const kinds = new Set(); for (const e of [...r.deck, ...r.spare]) { const c = script(r, e, {}); for (const l of c.lines) assert.ok(!/[{}]|undefined/.test(l.text), l.text); if (c.truth) kinds.add(c.clue); } for (const k of ['clock', 'bells', 'ribbon', 'eyes']) assert.ok(kinds.has(k), `seed ${s} ${d}: no true call for ${k}`); const T = r.seals.dolls.dolls[r.seals.dolls.target]; assert.equal(r.seals.dolls.dolls.filter((q) => q.ribbon === T.ribbon && q.eyes === T.eyes).length, 1); assert.equal(r.jacks.filter((j) => j.truth).length, 1); } });

@@ -102,7 +102,7 @@ prop('corpse', -4.2, 1.6, -3, 1); prop('coins', 1.6, 1.6, -4.4, 0, { r: 0.7 }); 
 // ------------------------------------------------------------------ west stair + terrace
 zone = 'terrace';
 floor(-13, -12, -10, -5, 1.6, 'flagstone', { t: 2 }); stairs(-19, -13, -10, -5, 1.6, 4, 'w', 0); wall(-19, -13, -11, -10, 0, 9); wall(-19, -13, -5, -4, 0, 9);
-floor(-33, -19, -15, 0, 4, 'flagstone', { t: 4 }); parapet(-33.6, -33, -15.6, 0, 4); parapet(-33.6, -18, -15.6, -15, 4); wall(-19, -18, -15.6, -10, 0, 9); wall(-19, -18, -5, 0, 0, 9);
+floor(-33, -19, -15, 0, 4, 'flagstone', { t: 4 }); parapet(-33.6, -33, -15.6, 0.6, 4); parapet(-33, -31, 0, 0.6, 4); parapet(-33.6, -18, -15.6, -15, 4); wall(-19, -18, -15.6, -10, 0, 9); wall(-19, -18, -5, 0, 0, 9);
 prop('brazier', -31.5, 4, -13.5); box(-31.9, -31.1, 4, 5.1, -13.9, -13.1, 'iron_rusted', { vis: false, part: 'prop' }); light('brazier', -31.5, 5.7, -13.5); prop('graves', -29, 4, -5, 0.2); box(-31.4, -26.8, 4, 5, -5.5, -4.5, 'stone_plain', { vis: false, part: 'prop' }); prop('graves', -29, 4, -9.5, -0.1); box(-31.4, -26.8, 4, 5, -10, -9, 'stone_plain', { vis: false, part: 'prop' }); prop('deadtree', -21.2, 4, -13, 2.2); box(-21.5, -20.9, 4, 7, -13.3, -12.7, 'bark', { vis: false, part: 'prop' }); prop('ashdrift', -24, 4, -12.6, 0, { r: 2.4 }); prop('lamp', -18.98, 7, -7.5, -Math.PI / 2, { hang: true });
 
 // ------------------------------------------------------------------ chapel of ledgers (Warden)
