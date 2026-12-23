@@ -34,4 +34,22 @@ export default async ({ test, assert, near }) => {
     kill(); await sim.step(5); const first = g.run.stain.n; kill(); await sim.step(5); assert.equal(first, 300); assert.equal(g.run.stain, null, 'a second death loses them');
   });
   test('a flask heals and is spent', async () => { const sim = await createSim({ run: run() }), { g } = sim, p = g.player; await sim.step(2); p.actor.hp = 30; const n = p.flasks; sim.input.bot.press('heal'); await sim.step(2.5); assert.equal(p.flasks, n - 1); assert.ok(p.actor.hp > 50, 'hp ' + p.actor.hp); });
+  test('every find can be picked up, and the shard and the round take effect', async () => {
+    const sim = await createSim({ run: run() }), { g } = sim, p = g.player; g.ctx.debug.god = true; for (const f of g.foes) { f.gone = true; f.actor.dead = true; } const n = p.maxFlasks; let due = 0;
+    for (const i of L.ITEMS) { const spot = nav.point(nav.nearest(V(i.at).setY(i.at[1]), 1.4)); p.body.teleport(spot.x, spot.y, spot.z); await sim.step(1.2, () => g.target?.id === i.id); assert.equal(g.target?.id, i.id, 'no prompt at ' + i.id); sim.input.bot.press('interact'); await sim.step(1.4); assert.ok(g.run.items.includes(i.id), 'could not take ' + i.id); due += i.kind === 'cinders' ? i.n : 0; }
+    assert.equal(g.run.cinders, due); assert.equal(p.maxFlasks, n + 1); assert.ok(p.hasArt); sim.input.bot.press('item'); await sim.step(0.4); assert.equal(p.am?.clip, 'art');
+  });
+  test('the strongbox wakes its three dead, once', async () => {
+    const sim = await createSim({ run: run() }), { g } = sim, p = g.player, X = () => g.foes.filter((f) => f.spawn.trap); g.ctx.debug.god = true; await sim.step(2); p.body.teleport(7.6, 0, 37); await sim.step(1); assert.ok(X().every((f) => f.down && !f.aware), 'woke early'); assert.equal(g.target?.id, 'box'); g.target.act(); await sim.step(4); assert.ok(X().length === 3 && X().every((f) => f.aware && !f.down), 'did not rise');
+    g.resetWorld(); p.body.teleport(4.4, 0, 36); await sim.step(2); assert.ok(X().every((f) => f.down), 'they should lie still once the box is empty');
+  });
+  test('the dead on the causeway rise when stepped near, and the runner leads into the cellar', async () => {
+    const sim = await createSim({ run: run() }), { g } = sim, p = g.player, c = g.foes.find((f) => f.id === 'c3'), m = g.foes.find((f) => f.id === 'm1'); g.ctx.debug.god = true; p.body.teleport(1.6, 0, 58); await sim.step(1); assert.ok(c.down); p.body.teleport(0, 0, 54.5); await sim.step(2); assert.ok(c.aware && !c.down);
+    p.body.teleport(1.7, 0, 18); await sim.step(8, () => { const q = m.pos; if (m.aware) p.body.teleport(Math.max(-9, q.x + 4), 0, 13); return m.leg >= m.spawn.route.length; }); assert.ok(m.pos.x < -13, 'runner stopped at ' + m.pos.x);
+  });
+  test('each trade wears its own hollow body', async () => {
+    const { g } = await createSim({ run: run() }), F = g.roster.files; for (const k of ['helmet', 'hood', 'broken']) assert.ok(F['hollow:' + k], 'no ' + k);
+    const names = (kind) => { const f = g.foes.find((x) => x.kind === kind), n = []; f.root.traverse((o) => o.isMesh && o.visible && n.push(o.name + ':' + o.geometry.attributes.position.count)); return n.sort().join(); };
+    const all = ['blade', 'shield', 'cleaver', 'archer'].map(names); assert.equal(new Set(all).size, 4, 'two trades share a body');
+  });
 };

@@ -1,9 +1,9 @@
 // Makes the light copies of public/models that the hub streams (src/hub/cast). The originals stay untouched and are the fallback.
 // Some originals hold over a million triangles, far past the frame budget. Run again after changing a model: node src/hub/build-cast.mjs [file.glb ...]
 import { NodeIO } from '@gltf-transform/core'; import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
-import { dedup, prune, weld, meshopt, listTextureSlots, unpartition } from '@gltf-transform/functions';
+import { dedup, dequantize, prune, weld, meshopt, listTextureSlots, unpartition } from '@gltf-transform/functions';
 import { MeshoptDecoder, MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer'; import draco3d from 'draco3dgltf'; import sharp from 'sharp';
-import { mkdirSync, statSync } from 'node:fs'; import { fileURLToPath } from 'node:url'; import { join } from 'node:path';
+import { Matrix4, Quaternion, Vector3 } from 'three'; import { mkdirSync, statSync } from 'node:fs'; import { fileURLToPath } from 'node:url'; import { join } from 'node:path';
 
 const root = fileURLToPath(new URL('../../', import.meta.url)), out = fileURLToPath(new URL('./cast/', import.meta.url));
 const TRIS = 24000, TEX = 1024, FILES = ['esquie', 'fangyuan', 'hunter_set__bloodborne', 'trevor_gta_5', 'alexander_-_walking_pot_with_beast_arms_v1.0_raw', 'leon', 'maelle_from_clair_obscur_expedition_33', 'goh_chang_zhe'].map((f) => f + '.glb');
@@ -36,11 +36,34 @@ function strands(doc, p, { keep, widen, seg }) {
   }
   const buf = doc.getRoot().listBuffers()[0], mk = (type, arr) => doc.createAccessor().setType(type).setArray(arr).setBuffer(buf); p.setAttribute('POSITION', mk('VEC3', new Float32Array(op))).setAttribute('NORMAL', mk('VEC3', new Float32Array(on))).setIndices(mk('SCALAR', new Uint32Array(oi))); if (T) p.setAttribute('TEXCOORD_0', mk('VEC2', new Float32Array(ou)));
 }
+/**
+ * These files have no skeleton and stand with their arms out, so the arms are bent here around invisible joints.
+ * Joints are for the character's left (+X) arm with height = 1 and feet at 0; the right arm mirrors them. up/fore: where each half should point; twist: roll of the forearm in degrees.
+ */
+const POSES = {
+  leon: { S: [0.108, 0.825, -0.036], E: [0.25, 0.826, -0.03], W: [0.39, 0.82, -0.027], r: 0.05, L: { up: [0.3, -0.9, 0.3], fore: [-0.12, 0.72, 0.68], twist: -80 }, R: { up: [0.3, -0.95, -0.06], fore: [0.1, -0.95, 0.3], twist: 0 } },
+  trevor_gta_5: { S: [0.107, 0.79, -0.03], E: [0.19, 0.662, -0.028], W: [0.27, 0.535, -0.015], r: 0.05, L: { up: [0.62, -0.76, -0.2], fore: [-0.66, -0.62, 0.42], twist: 0 }, R: { up: [0.24, -0.97, -0.03], fore: [0.1, -0.95, 0.3], twist: 0 } },
+  hunter_set__bloodborne: { S: [0.1, 0.742, 0.038], E: [0.19, 0.645, 0.047], W: [0.265, 0.565, 0.08], r: 0.05, L: { up: [0.36, -0.93, -0.08], fore: [0.2, -0.95, 0.24], twist: 0 }, R: { up: [0.34, -0.86, 0.38], fore: [-0.3, -0.42, 0.86], twist: 0 } },
+};
+function pose(doc, { S, E, W, r, ...sides }) {
+  const nodes = doc.getRoot().listNodes().filter((n) => n.getMesh()), lo = new Vector3(1e9, 1e9, 1e9), hi = new Vector3(-1e9, -1e9, -1e9), v = new Vector3(), a = [], ss = (e0, e1, x) => { const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0))); return t * t * (3 - 2 * t); }, ONE = new Quaternion();
+  const each = (fn) => { for (const n of nodes) { const M = new Matrix4().fromArray(n.getWorldMatrix()); for (const p of n.getMesh().listPrimitives()) fn(p, M); } };
+  each((p, M) => { const P = p.getAttribute('POSITION'); for (let i = 0; i < P.getCount(); i++) { v.fromArray(P.getElement(i, a)).applyMatrix4(M); lo.min(v); hi.max(v); } }); const h = hi.y - lo.y, c = new Vector3((lo.x + hi.x) / 2, lo.y, (lo.z + hi.z) / 2);
+  const arms = ['L', 'R'].map((k) => { const m = k === 'L' ? 1 : -1, V = (q) => new Vector3(q[0] * m, q[1], q[2]), s = V(S), e = V(E), w = V(W), u0 = e.clone().sub(s).normalize(), f0 = w.clone().sub(e).normalize(), Qu = new Quaternion().setFromUnitVectors(u0, V(sides[k].up).normalize()), ft = V(sides[k].fore).normalize().applyQuaternion(Qu.clone().invert()); return { m, s, e, w, u0, f0, Qu, Qf: new Quaternion().setFromUnitVectors(f0, ft), tw: new Quaternion().setFromAxisAngle(f0, (sides[k].twist * m * Math.PI) / 180) }; });
+  const seg = (p, x, y) => { const d = y.clone().sub(x), t = Math.min(1, Math.max(0, p.clone().sub(x).dot(d) / d.lengthSq())); return p.distanceTo(d.multiplyScalar(t).add(x)); }, done = new Set();
+  each((p, M) => { const P = p.getAttribute('POSITION'), N = p.getAttribute('NORMAL'); if (done.has(P)) return; done.add(P); const inv = M.clone().invert(), n = new Vector3(), q = new Quaternion(), nm = M.clone().setPosition(0, 0, 0), ni = nm.clone().invert();
+    for (let i = 0; i < P.getCount(); i++) {
+      v.fromArray(P.getElement(i, a)).applyMatrix4(M).sub(c).divideScalar(h); const g = arms[v.x > 0 ? 0 : 1], d = Math.min(seg(v, g.s, g.e), seg(v, g.e, g.w), seg(v, g.w, g.w.clone().addScaledVector(g.f0, 0.1))), w = ss(-0.035, 0.03, v.clone().sub(g.s).dot(g.u0)) * (1 - ss(r, r * 1.5, d)) * (Math.abs(v.x) > S[0] * 0.55 ? 1 : 0); if (w < 0.001) continue;
+      const along = v.clone().sub(g.e).dot(g.u0.clone().add(g.f0).normalize()), k = ss(-0.03, 0.03, along) * w, roll = ss(0, 0.13, along) * w; N?.getElement(i, a); n.fromArray(a).applyMatrix4(nm).normalize();
+      q.copy(ONE).slerp(g.tw, roll); v.sub(g.e).applyQuaternion(q); n.applyQuaternion(q); q.copy(ONE).slerp(g.Qf, k); v.applyQuaternion(q).add(g.e); n.applyQuaternion(q); q.copy(ONE).slerp(g.Qu, w); v.sub(g.s).applyQuaternion(q).add(g.s); n.applyQuaternion(q);
+      P.setElement(i, v.multiplyScalar(h).add(c).applyMatrix4(inv).toArray()); N?.setElement(i, n.applyMatrix4(ni).normalize().toArray());
+    } });
+}
 const count = (doc) => doc.getRoot().listMeshes().flatMap((m) => m.listPrimitives()).reduce((s, p) => s + (p.getIndices() ?? p.getAttribute('POSITION')).getCount() / 3, 0);
 for (const f of process.argv.length > 2 ? process.argv.slice(2) : FILES) {
   const doc = await io.read(join(root, 'public/models', f)); doc.setLogger({ debug() {}, info() {}, warn() {}, error: console.error });
   for (const e of doc.getRoot().listExtensionsUsed()) if (e.extensionName === 'KHR_draco_mesh_compression') e.dispose();
-  const before = count(doc); await doc.transform(dedup(), weld());
+  const before = count(doc); await doc.transform(dequantize()); if (POSES[f.replace('.glb', '')]) pose(doc, POSES[f.replace('.glb', '')]); await doc.transform(dedup(), weld());
   for (const m of doc.getRoot().listMeshes()) if (/HAIR/.test(m.getName())) for (const p of m.listPrimitives()) strands(doc, p, /BROW/.test(m.getName()) ? { keep: 2, widen: 1.5, seg: 2 } : { keep: 4, widen: 3.6, seg: 3 });
   const prims = doc.getRoot().listMeshes().filter((m) => !/HAIR/.test(m.getName())).flatMap((m) => m.listPrimitives()), size = (p) => (p.getIndices() ?? p.getAttribute('POSITION')).getCount() / 3, sum = prims.reduce((n, p) => n + size(p) ** 0.6, 0);
   if (before > TRIS * 1.2) for (const p of prims) if (size(p) > 1500) reduce(doc, p, (TRIS * size(p) ** 0.6) / sum);

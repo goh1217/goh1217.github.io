@@ -1,4 +1,5 @@
 // The manor itself, generated from layout.js into a Build: shells, trim, stairs, windows, fixtures, decor. No DOM: tests build it in node.
+import { dressing } from './dressing.js';
 import * as THREE from 'three';
 import { rng, noise1 } from '../../engine/util.js';
 import * as L from './layout.js';
@@ -22,7 +23,7 @@ export function buildHouse(world, extra, seed = 7) {
   for (const o of OPENINGS) if (o.kind !== 'window') casing(k, o);
   for (const p of L.PLATFORMS) platform(k, p); for (const r of L.RAMPS) stairs(k, r, world); for (const r of L.RAILS) rail(k, r);
   [...L.FURNITURE, ...extra].forEach((f, i) => { if (!f.seal) furnish(k, f, seed * 131 + i * 17); });
-  for (const l of L.LIGHTS) fixture(k, l); decor(k, R, world);
+  for (const l of L.LIGHTS) fixture(k, l); decor(k, R, world); dressing(k, rng(seed + 90), world);
   return { kit: k, flames, panes, shafts };
 }
 
@@ -94,7 +95,7 @@ function fixture(k, l) {
   const ceil = Math.min(L.ROOMS[l.room].y + r.h, y + 1.2); k.cord([[x, ceil, z], [x, y + 0.2, z]], 0.008, { seg: 3, rad: 4 }); k.turn('iron_rusted', [[0.02, 0.2], [0.05, 0.16], [0.11, 0.08], [0.115, 0.07], [0.02, 0.12]], x, y, z, { seg: 12, tint: 1.3 }); k.turn('iron_rusted', [[0.01, -0.12], [0.07, -0.12], [0.07, -0.09], [0.01, -0.08]], x, y, z, { seg: 10 }); for (let i = 0; i < 4; i++) k.rod('iron_rusted', 0.004, 0.004, 0.18, x + Math.cos(i * 1.57) * 0.065, y, z + Math.sin(i * 1.57) * 0.065, { seg: 4 }); k.flame(x, y, z, 0.09, 'candle');
 }
 /** Rugs, pictures and the cords that have grown through the house. */
-export const PICTURES = [['foyer', 'w', 3.6, 1.9, 0.9, 1.2, 0], ['foyer', 'e', 5.4, 5.6, 1.0, 1.3, 1], ['foyer', 'n', 2.8, 5.0, 0.8, 1.0, 5], ['hall', 'n', -7.2, 2.1, 0.7, 0.9, 2], ['hall', 'n', -0.6, 2.05, 0.9, 1.1, 3], ['hall', 's', 5.2, 2.15, 0.8, 1.0, 4], ['hall', 's', -8.0, 2.1, 0.7, 0.9, 6], ['dining', 's', -7.0, 1.95, 0.8, 1.0, 1], ['dining', 'n', -5.2, 2.0, 0.6, 0.8, 7], ['study', 'e', -6.2, 1.95, 0.7, 0.9, 0], ['study', 'w', -3.4, 1.95, 0.6, 0.8, 4], ['landing', 'n', -9.0, 1.7, 0.7, 0.9, 5], ['landing', 'n', 4.8, 1.75, 0.8, 1.0, 2], ['landing', 's', -7.6, 1.7, 0.7, 0.9, 3], ['landing', 's', 8.2, 1.7, 0.7, 0.9, 7], ['bedroom', 'n', 5.7, 1.8, 0.7, 0.9, 6], ['nursery', 'e', 4.8, 1.75, 0.6, 0.8, 4], ['library', 'n', 6.4, 2.1, 0.8, 1.0, 0]];
+export const PICTURES = [['foyer', 'w', 3.6, 1.9, 0.9, 1.2, 0], ['foyer', 'e', 5.4, 5.6, 1.0, 1.3, 1], ['foyer', 'w', 3.9, 5.5, 0.8, 1.0, 5], ['hall', 'n', -7.2, 2.1, 0.7, 0.9, 2], ['hall', 'n', -0.6, 2.05, 0.9, 1.1, 3], ['hall', 's', 5.2, 2.15, 0.8, 1.0, 4], ['hall', 's', -8.0, 2.1, 0.7, 0.9, 6], ['dining', 's', -7.0, 1.95, 0.8, 1.0, 1], ['dining', 'n', -5.2, 2.0, 0.6, 0.8, 7], ['study', 'e', -6.2, 1.95, 0.7, 0.9, 0], ['study', 'w', -3.4, 1.95, 0.6, 0.8, 4], ['landing', 'n', -9.0, 1.7, 0.7, 0.9, 5], ['landing', 'n', 4.8, 1.75, 0.8, 1.0, 2], ['landing', 's', -7.6, 1.7, 0.7, 0.9, 3], ['landing', 's', 8.2, 1.7, 0.7, 0.9, 7], ['bedroom', 'n', 5.7, 1.8, 0.7, 0.9, 6], ['nursery', 'e', 4.8, 1.75, 0.6, 0.8, 4], ['library', 'n', 6.4, 2.1, 0.8, 1.0, 0]];
 const RUGS = [['foyer', -0.4, 5.0, 4.2, 4.2, 0], ['hall', -7, -0.5, 8.5, 1.5, 1], ['hall', 5, -0.5, 9.5, 1.5, 1], ['dining', -8.1, 5, 3.4, 5.6, 2], ['library', 5.9, 5.1, 2.2, 5.2, 0], ['library', 10.3, 5, 1.6, 4.8, 2], ['study', 7.7, -5.6, 3.8, 3.6, 2], ['landing', -7.0, -0.5, 9.0, 1.4, 1], ['landing', 7.2, -0.5, 8.4, 1.4, 1], ['bedroom', 7.8, 5.6, 4.2, 3.2, 0], ['nursery', -7.6, 5.2, 3.0, 3.0, 2], ['exchange', 8.4, -5.4, 3.6, 4.6, 1]];
 function decor(k, R, world) {
   for (const [room, side, u, v, w, h, n] of PICTURES) { const W = wallFrame(room, side), p = W.P(u, v, 0.03); k.chunk = room; k.base = M4(p.x, p.y, p.z, W.ry, 0, (R() - 0.5) * 0.05); for (const s of [-1, 1]) { k.box('gold_tarnished', 0.07, h + 0.14, 0.05, s * (w / 2 + 0.03), 0, 0, { b: 0.02 }); k.box('gold_tarnished', w + 0.14, 0.07, 0.05, 0, s * (h / 2 + 0.03), 0, { b: 0.02 }); } const g = flat(new THREE.PlaneGeometry(w, h)), uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, ((n % 4) + uv.getX(i)) / 4, (Math.floor(n / 4) + 1 - uv.getY(i)) / 2); k.geo('picture', g, M4(0, 0, 0.005), { uv: 'keep' }); k.base = null; }

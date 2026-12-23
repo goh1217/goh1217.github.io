@@ -11,7 +11,7 @@ import { HIDES, PATROL, roomAt } from './layout.js';
 
 export const TUNE = {
   story: { walk: 1.25, seek: 1.9, summon: 2.5, hunt: 3.35, chase: 3.9, sight: 0.75, hear: 0.75, notice: 0.7, memory: 1.0, search: 2, searchTime: 1.9, checkHide: 0.15, stun: 5, lonely: 70, grace: 26, door: [1.1, 0.9] },
-  standard: { walk: 1.4, seek: 2.2, summon: 3.0, hunt: 3.95, chase: 4.25, sight: 1, hear: 1, notice: 1, memory: 1.5, search: 3, searchTime: 2.1, checkHide: 0.3, stun: 3.6, lonely: 46, grace: 20, door: [0.95, 0.65] },
+  standard: { walk: 1.5, seek: 2.4, summon: 3.3, hunt: 4.1, chase: 4.4, sight: 1.12, hear: 1.2, notice: 1.25, memory: 2.3, search: 4, searchTime: 2.1, checkHide: 0.42, stun: 3.1, lonely: 26, grace: 14, door: [0.95, 0.65] },
   nightmare: { walk: 1.6, seek: 2.6, summon: 3.5, hunt: 4.3, chase: 4.45, sight: 1.15, hear: 1.2, notice: 1.35, memory: 2.2, search: 4, searchTime: 2.2, checkHide: 0.48, stun: 2.7, lonely: 30, grace: 15, door: [0.8, 0.45] },
 };
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), _a = V(), _b = V(), _p = V();
@@ -24,6 +24,8 @@ export class Caller {
   }
   get tune() { return TUNE[this.sim.difficulty] || TUNE.standard; }
   get dist() { return this.pos.distanceTo(this.sim.player.pos); }
+  /** 0 at the start of the night .. 1 with every seal open: it walks nearer, rests less, looks harder */
+  get bold() { return this.sim.difficulty === 'story' ? this.anger * 0.12 : Math.min(1, this.anger / 3); }
   get active() { return this.state !== 'dormant'; }
   get hostile() { return this.state === 'hunt' || this.state === 'chase' || this.state === 'summon'; }
   /** 0 calm .. 1 hunting: what music, static and the line in the HUD show. */
@@ -45,7 +47,7 @@ export class Caller {
     if (!blind && this.clear && !P.hide) {
       const to = Math.atan2(P.pos.x - this.pos.x, P.pos.z - this.pos.z), off = Math.abs(wrapAngle(to - this.yaw - this.head * 0.6)), cone = hunting ? 1.75 : this.state === 'search' ? 1.15 : 0.95;
       const range = (hunting ? 17 : P.exposure) * (hunting ? 1 : T.sight), touch = d < (P.crouch ? 1.0 : 1.7);
-      if ((off < cone && d < range) || touch) { this.sees = true; const k = clamp(1 - d / range); rate = (0.5 + 3.4 * k * k + (touch ? 2.5 : 0)) * T.notice * (off > 0.6 && !hunting ? 0.55 : 1); }
+      if ((off < cone && d < range) || touch) { this.sees = true; const k = clamp(1 - d / range); rate = (0.5 + 3.4 * k * k + (touch ? 2.5 : 0)) * T.notice * (1 + 0.25 * this.bold) * (off > 0.6 && !hunting ? 0.55 : 1); }
     }
     this.detect = clamp(this.detect + (rate > 0 ? rate : -0.4) * dt);
     if (this.sees && (hunting || this.detect > 0.3)) { this.lastSeen.copy(P.pos); this.lastVel.copy(P.body.velocity).setY(0); this.lostT = 0; } else this.lostT += dt;
@@ -95,35 +97,42 @@ export class Caller {
 
   // ---- decisions
   #pickStop() {
-    const { sim } = this, P = sim.player.pos, now = sim.time, near = this.lonely > this.tune.lonely - this.anger * 5 && this.relief <= 0, last = this.stop?.room; let best = null, bs = -1e9;
+    const { sim } = this, P = sim.player.pos, now = sim.time, near = this.lonely > this.tune.lonely * (1 - 0.45 * this.bold) && this.relief <= 0, last = this.stop?.room; let best = null, bs = -1e9;
     for (const s of this.stops) { if (s === this.stop) continue; const toP = this.#walk(s.p, P), me = this.#walk(s.p, this.pos); let q = Math.min(3, (now - s.seen) / 60) - me / 26 + sim.rng() * 0.9; if (s.room === last) q -= 0.3; if (this.relief > 0) q += toP > 13 ? 1.2 : -4; else if (near) q += toP < 12 && toP > 3 ? 3 : -toP / 12; if (sim.player.hide && toP < 5) q -= 3; if (q > bs) { bs = q; best = s; } }
     if (near) this.lonely = 0; this.stop = best; this.goal.copy(best.p);
   }
   #startSearch() {
     const { sim } = this, T = this.tune, L = this.lastSeen, pts = [], ahead = sim.nav.nearest(_p.copy(L).addScaledVector(this.lastVel, 1.1)); if (ahead >= 0) pts.push({ p: sim.nav.point(ahead) });
-    const hides = HIDES.map((h) => ({ h, d: this.#walk(_p.set(h.enter[0], h.y, h.enter[1]), L) })).filter((q) => q.d < 8.5).sort((a, b) => a.d - b.d); for (const { h } of hides) if (sim.rng() < T.checkHide) pts.push({ hide: h, p: V(h.enter[0], h.y, h.enter[1]) });
+    const hides = HIDES.map((h) => ({ h, d: this.#walk(_p.set(h.enter[0], h.y, h.enter[1]), L) })).filter((q) => q.d < 8.5).sort((a, b) => a.d - b.d); for (const { h } of hides) if (sim.rng() < T.checkHide + 0.12 * this.bold) pts.push({ hide: h, p: V(h.enter[0], h.y, h.enter[1]) });
     for (let i = 0; i < T.search; i++) { const p = sim.nav.randomNear(L, 2.5, 7.5, sim.rng); if (p) pts.push({ p }); } this.points = pts.slice(0, T.search + 1); this.center = L.clone(); this.set('search');
   }
   #leave() { this.relief = 16; this.menace = Math.max(0, this.menace - 0.5); this.detect = 0; this.stop = null; this.set('patrol'); }
 
   update(dt) {
-    const { sim } = this, P = sim.player, T = this.tune; this.t += dt; this.stunResist -= dt; this.relief -= dt; this.deaf -= dt; if (this.state === 'dormant') return; this.#sense(dt); const d = this.dist, rm = roomAt(this.pos.x, this.pos.y + 1, this.pos.z); if (rm) { this.rooms.add(rm); this.visited[rm] = (this.visited[rm] || 0) + dt; }
+    const { sim } = this, P = sim.player, T = this.tune; this.t += dt; this.stunResist -= dt; this.relief -= dt * (1 + 0.7 * this.bold); this.deaf -= dt; if (this.state === 'dormant') return; this.#sense(dt); const d = this.dist, rm = roomAt(this.pos.x, this.pos.y + 1, this.pos.z); if (rm) { this.rooms.add(rm); this.visited[rm] = (this.visited[rm] || 0) + dt; }
     // director
-    const close = d < 9 && Math.abs(this.pos.y - P.pos.y) < 2.5; this.menace = clamp(this.menace + (this.state === 'hunt' ? 0.05 : close ? 0.035 : -0.018) * dt, 0, 1.2); this.lonely = close ? 0 : this.lonely + dt; if (this.menace > 1 && ['patrol', 'investigate'].includes(this.state)) { this.menace = 0.15; this.relief = 26; this.stop = null; }
+    const close = d < 9 && Math.abs(this.pos.y - P.pos.y) < 2.5; this.menace = clamp(this.menace + (this.state === 'hunt' ? 0.05 : close ? 0.035 : -0.018) * dt, 0, 1.2); this.lonely = close ? 0 : this.lonely + dt; if (this.menace > 1 + 0.15 * this.bold && ['patrol', 'investigate'].includes(this.state)) { this.menace = 0.15; this.relief = 26; this.stop = null; }
     this.close = close && this.state !== 'hunt' ? this.close + dt : 0; if (this.close > 30 && ['patrol', 'investigate', 'search'].includes(this.state) && this.detect < 0.2) { this.close = 0; this.#leave(); } // never camps
     if (this.sees && this.detect >= 1 && !['hunt', 'chase', 'grab', 'stunned', 'retreat'].includes(this.state)) this.set('hunt', { why: P.light ? 'light' : 'sight' });
     const look = this.detect > 0.25 && this.sees ? wrapAngle(Math.atan2(P.pos.x - this.pos.x, P.pos.z - this.pos.z) - this.yaw) : 0; this.head = damp(this.head, clamp(look, -1.3, 1.3), 5, dt);
     this[this.state + '_']?.(dt, d, T, P);
   }
-  glimpse_(dt, d, T, P) { // stands on the gallery until you notice, or half a minute passes
-    this.#still(dt); this.#face(P.pos, dt, 3); if (this.t > 34) return this.#glimpseOver(); if (!P.hide && this.sim.canSee(this.pos, 1.7)) { this.wait += dt; if (this.wait > 1.1) this.#glimpseOver(); } else this.wait = Math.max(0, this.wait - dt);
+  /** The first sighting, once per run and harmless: far down the hall in one lightning flash, much nearer in the next, gone in the third. */
+  glimpse_(dt, d, T, P) {
+    const { sim } = this; this.speed = 0; this.act ||= 0; this.head = 0;
+    if (this.act === 0) { if (this.t > 55) return this.#glimpseOver(false); if ((this.wait -= dt) > 0 || P.hide || sim.call) return; this.wait = 0.12; for (const p of this.#stages(P)) if (sim.canSee(p, 1.7)) { this.line = p.clone().sub(P.pos).setY(0); this.place(p, Math.atan2(P.pos.x - p.x, P.pos.z - p.z)); this.act = 1; this.t = 0; sim.emit('apparition', { n: 1 }); return; } return; }
+    this.yaw = Math.atan2(P.pos.x - this.pos.x, P.pos.z - this.pos.z);
+    if (this.act === 1 && this.t > 2.1) { this.act = 2; this.t = 0; sim.emit('blackout', { t: 0.75 }); return; }
+    if (this.act === 2 && this.t > 0.6) { this.act = 3; this.t = 0; const dir = V(this.pos.x - P.pos.x, 0, this.pos.z - P.pos.z).normalize(), n = this.pos.distanceTo(P.pos) > 6.5 && Math.abs(this.pos.y - P.pos.y) < 1 ? sim.nav.nearest(_p.copy(P.pos).addScaledVector(dir, 4.2)) : -1; if (n >= 0) this.place(sim.nav.point(n, _p).clone(), this.yaw); sim.emit('apparition', { n: 2 }); return; }
+    if (this.act === 3 && this.t > 1.7) { this.act = 4; this.t = 0; sim.emit('blackout', { t: 1.1 }); return; } if (this.act === 4 && this.t > 0.5) this.#glimpseOver(true);
   }
-  #glimpseOver() { this.sim.emit('glimpsed', { seen: this.wait > 1 }); this.set('patrol'); this.relief = 30; this.stop = null; }
+  #stages(P) { const y = P.pos.y, out = []; if (P.room === 'hall' || P.room === 'landing') for (const s of [-1, 1]) { const x = clamp(P.pos.x + s * 11, -10, 10); if (Math.abs(x - P.pos.x) > 7) out.push(V(x, y, -0.5)); } if (P.room === 'foyer') out.push(V(-0.6, 3.8, 2.1)); return out; }
+  #glimpseOver(seen) { this.act = 0; const far = this.#far(); this.place(far.p, 0); this.sim.emit('glimpsed', { seen }); this.set('patrol'); this.relief = seen ? 24 : 10; this.stop = null; }
   calling_(dt) { this.#still(dt); }
   patrol_(dt) {
     if (this.detect > 0.42 && this.sees && !this.wait) { this.goal.copy(this.lastSeen); this.why = 'sight'; this.set('investigate', { why: 'sight' }); return; }
     if (this.wait > 0) { this.#still(dt); this.wait -= dt; if (this.wait <= 0) { this.wait = 0; this.stop = null; } return; } if (!this.stop) this.#pickStop();
-    if (this.#go(dt, this.goal, this.tune.walk + this.anger * 0.08)) { this.stop.seen = this.sim.time; this.wait = 1.6 + this.sim.rng() * 2.4; this.pose = this.sim.rng() < 0.5 ? 'listen' : 'idle'; this.sim.emit('callerIdle', { pose: this.pose }); }
+    if (this.#go(dt, this.goal, this.tune.walk + this.bold * 0.3)) { this.stop.seen = this.sim.time; this.wait = 1.6 + this.sim.rng() * 2.4; this.pose = this.sim.rng() < 0.5 ? 'listen' : 'idle'; this.sim.emit('callerIdle', { pose: this.pose }); }
   }
   investigate_(dt) {
     if (this.wait > 0) { this.#still(dt); if (this.detect > 0.25 && this.sees) this.#face(this.lastSeen, dt); this.wait -= dt; if (this.wait <= 0) this.#leaveSoft(); return; }

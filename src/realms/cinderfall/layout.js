@@ -34,7 +34,7 @@ for (const z of [48, 54, 60, 66]) for (const s of [-1, 1]) prop('pier', s * 3.8,
 for (const z of [51, 63]) prop('lamp', -3.8, 1.05, z); prop('lamp', 3.8, 1.05, 57);
 light('lamp', -3.4, 2.7, 63, { power: 12, range: 9 }); light('lamp', 3.4, 2.7, 57, { power: 12, range: 9 });
 prop('banner', -2.6, 6.4, 44.02, 0, { w: 1.1, h: 3.8 }); prop('banner', 2.6, 6.4, 44.02, 0, { w: 1.1, h: 3.8 });
-prop('rubble', -2.6, 0, 58.5, 0.4, { r: 0.9 }); prop('rubble', 2.7, 0, 49, 1.8, { r: 0.8 }); prop('corpse', 2.3, 0, 61.5, 0.8); prop('ashdrift', -2.4, 0, 52, 0, { r: 2 });
+prop('rubble', -2.6, 0, 58.5, 0.4, { r: 0.9 }); prop('rubble', 2.7, 0, 49, 1.8, { r: 0.8 }); prop('corpse', 2.3, 0, 61.5, 0.8); prop('corpse', -2.2, 0, 47.2, 2.4); prop('ashdrift', -2.4, 0, 52, 0, { r: 2 });
 box(-3.4, -1.9, 0, 0.8, 57.8, 59.2, 'stone_blocks', { vis: false, part: 'prop' });
 
 // ------------------------------------------------------------------ gatehouse
@@ -56,7 +56,7 @@ prop('ledgers', 8.6, 0, 35.2, -2.3); prop('ledgers', 8.8, 0, 32, -1.2); box(8, 1
 prop('brazier', -8, 0, 25, 0); box(-8.4, -7.6, 0, 1.1, 24.6, 25.4, 'iron_rusted', { vis: false, part: 'prop' }); light('brazier', -8, 1.7, 25);
 prop('brazier', 8, 0, 25, 0); box(7.6, 8.4, 0, 1.1, 24.6, 25.4, 'iron_rusted', { vis: false, part: 'prop' }); light('brazier', 8, 1.7, 25);
 light('shrine', -4.5, 1.6, 34, { color: 0xffc477, power: 18, range: 9 });
-prop('deadtree', 5, 0, 27.5, 1); box(4.7, 5.3, 0, 3, 27.2, 27.8, 'bark', { vis: false, part: 'prop' }); prop('ashdrift', 7, 0, 38, 0, { r: 2.6 }); prop('ashdrift', -8, 0, 38.4, 0, { r: 2.2 });
+prop('deadtree', 5, 0, 27.5, 1); box(4.7, 5.3, 0, 3, 27.2, 27.8, 'bark', { vis: false, part: 'prop' }); prop('ashdrift', 7, 0, 38, 0, { r: 2.6 }); prop('strongbox', 8.8, 0, 38.4, -2.5); box(8.3, 9.4, 0, 0.7, 38, 38.9, 'wood_dark', { vis: false, part: 'prop' }); prop('ashdrift', -8, 0, 38.4, 0, { r: 2.2 });
 prop('banner', -9.95, 7.2, 36, Math.PI / 2, { w: 1.6, h: 4 }); prop('banner', 9.95, 7.2, 29, -Math.PI / 2, { w: 1.6, h: 4 }); prop('rubble', -8.6, 0, 27.4, 2, { r: 0.7 });
 
 // lift passage + shaft (shortcut 1)
@@ -75,7 +75,7 @@ prop('stall', 3.3, 0, 17.5, -Math.PI / 2, { cloth: 0x7a2f22 }); box(2.5, 4.3, 0,
 prop('stall', -3.3, 0, 17.8, Math.PI / 2, { cloth: 0x6a5a34 }); box(-4.3, -2.5, 0, 1.05, 16.5, 19.1, 'planks_dark', { vis: false, part: 'prop', sf: 'wood' });
 prop('stall', 3.3, 0, 10, -Math.PI / 2, { cloth: 0x3d4a45, broken: true }); box(2.5, 4.3, 0, 1.05, 8.7, 11.3, 'planks_dark', { vis: false, part: 'prop', sf: 'wood' });
 prop('crates', -3.7, 0, 8.4, 0.3); box(-4.4, -2.9, 0, 1.2, 7.6, 9.2, 'wood_dark', { vis: false, part: 'prop', sf: 'wood' });
-prop('coins', 1.8, 0, 14.6, 0, { r: 0.5 }); prop('corpse', -1.8, 0, 11, 2.2); prop('awning', -4.5, 3.6, 8, Math.PI / 2, { w: 3 }); prop('awning', 4.5, 3.6, 13.6, -Math.PI / 2, { w: 3 }); prop('signboard', 4.5, 4.4, 20, -Math.PI / 2); prop('signboard', -4.5, 4.3, 20, Math.PI / 2);
+prop('coins', 1.8, 0, 14.6, 0, { r: 0.5 }); prop('awning', -4.5, 3.6, 8, Math.PI / 2, { w: 3 }); prop('awning', 4.5, 3.6, 13.6, -Math.PI / 2, { w: 3 }); prop('signboard', 4.5, 4.4, 20, -Math.PI / 2); prop('signboard', -4.5, 4.3, 20, Math.PI / 2);
 light('lamp', 4.0, 3.2, 14, { power: 14, range: 9 }); prop('walllamp', 4.48, 3.1, 14, -Math.PI / 2); light('lamp', -4.0, 3.2, 10, { power: 12, range: 9 }); prop('walllamp', -4.48, 3.1, 10, Math.PI / 2);
 stairs(-3, 3, 2, 6, 0, 1.6, 'n'); wall(-4.5, -3, 1, 6, -1, 2.6, 'stone_blocks'); wall(3, 4.5, 1, 6, -1, 2.6, 'stone_blocks');
 
@@ -159,6 +159,42 @@ for (const [x, z, r] of [[-12.6, -69, 2.2], [12.6, -69, 2.4], [-12.9, -49, 1.2],
 for (const [x, z] of [[-9.4, -43], [9.4, -43], [-9.4, -67.5], [9.4, -67.5]]) { prop('brazier', x, 6, z, 0, { big: true }); box(x - 0.5, x + 0.5, 6, 7.2, z - 0.5, z + 0.5, 'iron_rusted', { vis: false, part: 'prop' }); light('brazier', x, 7.9, z, { power: 44, range: 18 }); }
 for (const s of [-1, 1]) for (const z of [-49, -61]) prop('banner', s * 13.95, 17, z, -s * Math.PI / 2, { w: 2.4, h: 7 });
 
+// ------------------------------------------------------------------ dressing: big walls get buttresses, windows and tracery. face: the way the wall looks ('n' -z, 's' +z, 'e' +x, 'w' -x)
+const FACE = { s: 0, e: Math.PI / 2, n: Math.PI, w: -Math.PI / 2 };
+/** Along a wall at plane `p`: at(t) puts something at coordinate t. */
+const on = (face, p, t, y) => (face === 'n' || face === 's' ? [t, y, p] : [p, y, t]);
+const buttress = (z, face, p, t, y0, h, o = {}) => { zone = z; const { w = 0.9, d = 0.5, solid = true } = o, [x, y, zz] = on(face, p, t, y0); prop('buttress', x, y, zz, FACE[face], { w, d, h }); if (solid) { const s = face === 's' || face === 'e' ? 1 : -1, ns = face === 'n' || face === 's', a = p + s * d * 1.1, lo = Math.min(p, a), hi = Math.max(p, a), hw = w * 0.56; box(ns ? t - hw : lo, ns ? t + hw : hi, y0, y0 + Math.min(h, 3), ns ? lo : t - hw, ns ? hi : t + hw, 'stone_blocks', { vis: false, part: 'prop' }); } };
+const lancet = (z, face, p, t, y, w, h, lit = 0) => { zone = z; prop('lancet', ...on(face, p, t, y), FACE[face], { w, h, lit }); };
+const rose = (z, face, p, t, y, r, lit = 1) => { zone = z; prop('rose', ...on(face, p, t, y), FACE[face], { r, lit }); };
+const course = (z, face, p, a, b, y, o = {}) => { zone = z; prop('course', ...on(face, p, (a + b) / 2, y), FACE[face], { len: b - a, ...o }); };
+const heap = (z, x, y, zz, r, yaw = 0) => { zone = z; prop('rubble', x, y, zz, yaw, { r }); };
+// the gate, seen from the first step: two paupers in stone holding fire, a wheel window, lit slits, corbels
+for (const s of [-1, 1]) { zone = 'causeway'; prop('colossus', s * 6.3, -3.2, 46.4, -s * 0.16, {}); light('brazier', s * 5.9, 4.6, 49.2, { power: 62, range: 17, always: true }); buttress('gate', 's', 44, s * 3.75, -2, 13.6, { w: 1.1, d: 0.8, solid: false }); buttress('gate', 's', 44, s * 10.2, -6, 18, { w: 1.5, d: 1.1, solid: false }); lancet('gate', 's', 44, s * 8.3, 6.9, 0.95, 3.4, 0.6); lancet('gate', 's', 44, s * 5.3, 7.4, 0.7, 2.6, 0); lancet('gate', 's', 44, s * 8.3, 1.2, 0.5, 1.8, 0); }
+rose('gate', 's', 44, 0, 8.6, 1.35, 1); course('gate', 's', 44, -11, 11, 5.15); course('gate', 's', 44, -11, 11, 11.1, { corbel: true });
+zone = 'causeway'; for (const [x, z, r] of [[-3, 68, 0.5], [3.05, 53.2, 0.55], [-3.05, 46, 0.6]]) heap('causeway', x, 0, z, r, z);
+// toll court
+for (const t of [24.4, 28.7, 33.4, 38.2]) buttress('court', 'w', 10, t, 0, 7.4); for (const t of [24.2, 27.4, 32.7, 38.6]) buttress('court', 'e', -10, t, 0, 7.4);
+for (const [t, l] of [[26.5, 0.5], [31, 0], [35.8, 0.6]]) lancet('court', 'w', 10, t, 4.9, 0.95, 2.8, l); for (const [t, l] of [[25.8, 0], [35.7, 0.5]]) lancet('court', 'e', -10, t, 4.9, 0.95, 2.8, l);
+for (const s of [-1, 1]) { buttress('court', 's', 22, s * 3.9, 0, 6.6); buttress('court', 's', 22, s * 9.2, 0, 6.6); lancet('court', 's', 22, s * 6.5, 3.9, 0.95, 2.6, s > 0 ? 0.6 : 0); buttress('court', 'n', 40, s * 3.2, 0, 10); buttress('court', 'n', 40, s * 8.8, 0, 10); lancet('court', 'n', 40, s * 6, 5.6, 1.1, 3.6, 0.45); }
+course('court', 'w', 10, 22, 40, 2.9); course('court', 'e', -10, 32.2, 40, 2.9); course('court', 's', 22, 3.2, 10, 5.9); course('court', 's', 22, -10, -3.2, 5.9); course('court', 'n', 40, -10, 10, 9.4, { corbel: true }); rose('court', 'n', 40, 0, 7.4, 1.1, 0.7);
+heap('court', 9.2, 0, 26.6, 0.7); heap('court', -9.2, 0, 34.4, 0.6, 1); heap('court', 4.9, 0, 22.7, 0.5, 2);
+// tally square, north side: the gate you cannot open yet
+for (const s of [-1, 1]) { buttress('square', 's', -16, s * 4.1, 1.6, 7.6, { w: 1.1, d: 0.6 }); buttress('square', 's', -16, -9.9, 1.6, 7.2); lancet('square', 's', -16, s * 5.5, 6.4, 0.7, 2.6, 0.5); } lancet('square', 's', -16, -8.6, 6.2, 0.8, 2.8, 0); lancet('square', 's', -16, -11.2, 6.2, 0.7, 2.6, 0.5); course('square', 's', -16, -12, 12, 8.3, { corbel: true });
+for (const [t, l] of [[-13, 0], [-9.6, 0.5], [0.4, 0.4]]) lancet('square', 'w', 12, t, 6.2 - (t > 0 ? 1.4 : 0), 0.8, 1.7, l); heap('square', -11.2, 1.6, -4, 0.7); heap('square', 11, 1.6, 0.9, 0.7, 2); heap('square', -3.4, 1.6, -15.2, 0.5, 1);
+zone = 'square'; for (const [x, z] of [[11.4, -5.5], [-11.4, -6.5]]) { light('lamp', x, 4.3, z, { power: 26, range: 13, color: 0xffa04a }); prop('walllamp', x > 0 ? 11.98 : -11.98, 4.2, z, x > 0 ? -Math.PI / 2 : Math.PI / 2); } zone = 'street'; light('lamp', -3.9, 3.2, 8.5, { power: 18, range: 10, color: 0xffa04a }); prop('walllamp', -4.48, 3.1, 8.5, Math.PI / 2);
+// chapel front and terrace
+for (const s of [-1, 1]) { buttress('terrace', 'n', 0, -23 + s * 2.9, 4, 9.2, { w: 1, d: 0.6 }); buttress('terrace', 'n', 0, -23 + s * 7.3, 4, 8.6, { w: 1.1, d: 0.7 }); lancet('terrace', 'n', 0, -23 + s * 5.1, 7.6, 1.2, 4.6, 0.55); } rose('terrace', 'n', 0, -23, 11.2, 1.5, 1); course('terrace', 'n', 0, -31, -15, 12.7, { corbel: true });
+buttress('terrace', 'w', -19, -14.4, 4, 4.6); buttress('terrace', 'w', -19, -10.7, 4, 4.6); buttress('terrace', 'w', -19, -4.3, 4, 4.6); buttress('terrace', 'w', -19, -0.7, 4, 4.6); lancet('terrace', 'w', -19, -12.5, 6.5, 0.9, 2.2, 0); lancet('terrace', 'w', -19, -2.5, 6.5, 0.9, 2.2, 0.5); heap('terrace', -32.2, 4, -9, 0.6); heap('terrace', -19.8, 4, -9.6, 0.5, 2);
+for (const s of [-1, 1]) lancet('chapel', 'n', 22, -23 + s * 4.6, 9.4, 1.3, 5, 0.9); rose('chapel', 'n', 22, -23, 11.4, 1.7, 1); for (const s of [-1, 1]) buttress('chapel', 'n', 22, -23 + s * 6.5, 4, 9.6, { solid: false, w: 0.7, d: 0.3 });
+// rampart and bridge ends
+for (const t of [14.2, 19.9]) buttress('rampart', 'w', 17, t, 8, 4.2, { w: 0.8, d: 0.4 }); for (const t of [17, 21.2]) buttress('rampart', 'e', -8, t, 3, 9, { w: 0.8, d: 0.4, solid: false }); lancet('rampart', 'n', 9.5, -11.5, 10, 0.9, 2.6, 0.5); lancet('rampart', 'n', 12, 22, 9.8, 1, 2.6, 0.5);
+// forecourt: the hall front is the tallest thing you walk up to
+for (const s of [-1, 1]) { buttress('forecourt', 's', -38, s * 3.55, 6, 12.6, { w: 1.1, d: 0.8, solid: false }); buttress('forecourt', 's', -38, s * 9.4, 6, 14.6, { w: 1.4, d: 0.9 }); lancet('forecourt', 's', -38, s * 5.05, 13, 1.0, 5.4, 0.5); } buttress('forecourt', 's', -38, 14.6, 6, 14.6, { w: 1.4, d: 0.9 }); lancet('forecourt', 's', -38, 12, 12.6, 1.5, 6.4, 0.6); rose('forecourt', 's', -38, 0, 17.6, 2.2, 1); course('forecourt', 's', -38, -15, 18, 20.8, { corbel: true }); course('forecourt', 's', -38, 4, 18, 8.6);
+heap('forecourt', -9, 6, -35, 0.8); heap('forecourt', 16, 6, -30, 0.8, 1); heap('forecourt', 11.6, 6, -27, 0.6, 2);
+// throne hall: a wheel of light behind the crown
+rose('hall', 's', -72, 0, 15.6, 3, 1.25); for (const s of [-1, 1]) { buttress('hall', 's', -72, s * 4.4, 6, 13, { solid: false, w: 0.9, d: 0.5 }); buttress('hall', 's', -72, s * 9.2, 6, 13, { solid: false, w: 0.9, d: 0.5 }); lancet('hall', 's', -72, s * 6.8, 13, 1.5, 7, 0.55); prop('banner', s * 11.6, 17.5, -71.95, 0, { w: 2.4, h: 8 }); lancet('hall', 'n', -40, s * 6, 14, 1.4, 6, 0); lancet('hall', 'n', -40, s * 10.4, 14, 1.4, 6, 0); buttress('hall', 'n', -40, s * 3.7, 6, 13, { solid: false, w: 0.9, d: 0.4 }); buttress('hall', 'n', -40, s * 8.2, 6, 13, { solid: false, w: 0.9, d: 0.4 }); }
+light('candle', 0, 13.4, -68.6, { power: 95, range: 30, color: 0xffb468 }); zone = 'cellar'; box(-16, -15.94, 0, 3, 7, 17, 'brick_old', { part: 'panel' });
+
 /** Moving solids. The game owns their state; env may supply prettier meshes keyed by id. */
 export const MOVERS = {
   lift: { size: [3.9, 0.3, 3.9], offset: [0, -0.15, 0], at: [-23, 4, 30], bottom: 0, top: 4, surface: 'metal' },
@@ -185,11 +221,13 @@ export const MARKERS = {
 export const ITEMS = [
   { id: 'cache1', kind: 'cinders', n: 90, at: [2.3, 0, 60.6] }, { id: 'flask', kind: 'flask', at: [-15.4, 0, 14.4], big: true }, { id: 'cache2', kind: 'cinders', n: 150, at: [10.4, 5, -14.8] },
   { id: 'cache3', kind: 'cinders', n: 150, at: [-31.8, 4, -1.4] }, { id: 'cache4', kind: 'cinders', n: 200, at: [15.9, 8, 0.9] }, { id: 'art', kind: 'art', at: [23.6, 8, 17], big: true }, { id: 'cache5', kind: 'cinders', n: 120, at: [-11.6, 0, 9.2] },
-  { id: 'cache6', kind: 'cinders', n: 200, at: [-8.4, 6, -31.5] },
+  { id: 'box', kind: 'cinders', n: 260, at: [8.5, 0, 37.7], trap: 'box', label: 'Take the King’s strongbox' }, { id: 'cache6', kind: 'cinders', n: 200, at: [-8.4, 6, -31.5] },
 ];
 /** kind: blade | shield | cleaver | archer | elite. pose: idle | kneel | patrol(path). aggro: other ids that wake together */
 export const SPAWNS = [
-  { id: 'c1', kind: 'blade', at: [0, 0, 63], yaw: 0, sight: 5.5, tutorial: true }, { id: 'c2', kind: 'blade', at: [0.6, 0, 42], yaw: 0, sight: 9 },
+  { id: 'c1', kind: 'blade', at: [0, 0, 63], yaw: 0, sight: 5.5, tutorial: true }, { id: 'c3', kind: 'blade', at: [-1.5, 0, 53.2], yaw: 2.2, sight: 2.7, corpse: true }, { id: 'c2', kind: 'shield', at: [0.4, 0, 41.6], yaw: 0, sight: 8 },
+  { id: 'x1', kind: 'blade', at: [4.4, 0, 37.4], yaw: 1.1, corpse: true, trap: 'box' }, { id: 'x2', kind: 'shield', at: [7.6, 0, 29.4], yaw: 0.3, corpse: true, trap: 'box' }, { id: 'x3', kind: 'blade', at: [1.4, 0, 30.4], yaw: 4.2, corpse: true, trap: 'box' },
+  { id: 'm1', kind: 'runner', at: [1.7, 0, 13.4], yaw: 0.2, sight: 7.5, route: [[-2.6, 0, 13], [-8, 0, 13], [-12.6, 0, 13], [-14.8, 0, 11.6]] }, { id: 's3', kind: 'blade', at: [-1.7, 0, 9.4], yaw: 2.2, sight: 2.6, corpse: true },
   { id: 's1', kind: 'shield', at: [-0.6, 0, 11.5], yaw: 0, patrol: [[-0.6, 0, 9], [0.8, 0, 19]] }, { id: 's2', kind: 'blade', at: [-3.4, 0, 15.4], yaw: 1.3, sight: 4.5, ambush: true },
   { id: 'v1', kind: 'cleaver', at: [-14, 0, 9.6], yaw: 1.0, sight: 8 },
   { id: 'q1', kind: 'blade', at: [-6, 1.6, -4], yaw: 0.4, patrol: [[-6, 1.6, -3], [-6, 1.6, -12]] }, { id: 'q2', kind: 'cleaver', at: [4.6, 1.6, -11], yaw: 0.2 }, { id: 'q3', kind: 'archer', at: [9, 5, -10], yaw: -0.6, sight: 20, still: true },
@@ -222,6 +260,9 @@ export const NAV_BOUNDS = { minX: -34.07, maxX: 27, minZ: -73.13, maxZ: 73, minY
 export const NAV_AGENT = { cell: 0.4, radius: 0.34 }; // coarser grids disconnect the tower stair
 export const SOLIDS = solids, DECOR = decor, LIGHTS = lights;
 export const zoneAt = (p) => ZONES.find((z) => p.x >= z.min[0] && p.x <= z.max[0] && p.y >= z.min[1] - 0.2 && p.y <= z.max[1] && p.z >= z.min[2] && p.z <= z.max[2]) || null;
+const MASS = solids.filter((s) => s.kind === 'box' && s.part === 'wall' && s.vis !== false && s.max[0] - s.min[0] > 0.9 && s.max[2] - s.min[2] > 0.9);
+/** Is this point inside a thick wall, at least `m` from its faces? */
+export const inMasonry = (p, m = 0) => MASS.some((s) => p.x > s.min[0] + m && p.x < s.max[0] - m && p.y > s.min[1] && p.y < s.max[1] - m && p.z > s.min[2] + m && p.z < s.max[2] - m);
 /** Build static collision. world: CollisionWorld (build() is called here). */
 export function buildCollision(world) {
   for (const s of solids) {

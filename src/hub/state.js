@@ -28,6 +28,10 @@ export function arrivals({ won = {}, lit = {}, finaleSeen = false, result = null
   return out;
 }
 export const countEmbers = (won = {}) => EMBERS.filter((id) => won[id]).length;
-export function objectiveFor(n, finaleSeen) { return n === 0 ? 'Three embers are missing. Choose a gate.' : n === 1 ? 'One ember home. Two gates still wait.' : n === 2 ? 'One ember left to find.' : finaleSeen ? null : 'Speak with the Keeper.'; }
-/** Lines the finale adds in front of the Keeper's own dialogue from world.js. */
-export const FINALE = { keeper: { finale: { lines: ['Three embers. I counted twice. It has been a long while since there was anything to count.', 'You were told this was a rescue. It was an introduction. Every shelf you just lit is something somebody made.'], next: 'start' } } };
+export function objectiveFor(n, finaleSeen) { return n === 0 ? 'Choose a portal. Win its game to bring an ember home.' : n === 1 ? 'One ember home. Two portals still wait.' : n === 2 ? 'One ember left to win.' : finaleSeen ? null : 'Speak with the Keeper.'; }
+/** Lines that belong to the Archive: the finale, and directions that world.js still gives for the old village. They win over world.js here only. */
+export const HUB_LINES = {
+  guide: { hint: { lines: ['The portals are straight ahead: one horror, one duel, one island. Win any of them and the project behind it opens.', 'In no mood to fight? His projects stand along the east shelves, the Mentor and the Champion along the west, and the Keeper waits under the south arch.'], next: 'bye' }, bye: { lines: ['Everything he has made is also behind the Portfolio button, top right. Off you go!'], end: true } },
+  champion: { bye: { lines: ['Want to see the weapons behind these victories? They stand along the east shelves.'], end: true } },
+   keeper: { finale: { lines: ['Three embers. I counted twice. It has been a long while since there was anything to count.', 'You were told this was a rescue. It was an introduction. Every shelf you just lit is something somebody made.'], next: 'start' } },
+};

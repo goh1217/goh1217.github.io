@@ -24,7 +24,7 @@ export class Bot {
     if (this.last && Math.hypot(p.x - this.last.x, p.z - this.last.z) < 0.01) this.stuck = (this.stuck || 0) + dt; else this.stuck = 0; this.last = { x: p.x, z: p.z }; if (this.stuck > 0.6) { const a = Math.sin(this.t * 3) * 1.4, c = Math.cos(a), s = Math.sin(a); [x, z] = [x * c - z * s, x * s + z * c]; }
     this.go(x, z); if (sprint && !g.player.lock) this.press('sprint', 60); return false;
   }
-  foesNear(r = 13) { const p = this.g.player.pos; return this.g.foes.filter((f) => f.aware && !f.dead && f.active && !f.gone && f.near < r && Math.abs(f.pos.y - p.y) < 2.2).sort((a, b) => a.near - b.near); }
+  foesNear(r = 13) { const p = this.g.player.pos; return this.g.foes.filter((f) => f.aware && !f.dead && f.active && !f.gone && !f.spec.flee && f.near < r && Math.abs(f.pos.y - p.y) < 2.2).sort((a, b) => a.near - b.near); }
   /** Nothing knee-high between us. */
   open(f) { const p = this.g.player.pos, V = p.constructor; return this.g.world.lineOfSight(new V(p.x, p.y + 0.55, p.z), new V(f.pos.x, f.pos.y + 0.55, f.pos.z)); }
   /** One tick of fighting. */

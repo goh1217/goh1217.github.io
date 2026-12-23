@@ -1,7 +1,7 @@
 // Geometry kit and light bake for the manor. Runs in node too (no DOM), so tests can build the whole house.
 import * as THREE from 'three';
 import { clamp, smoothstep } from '../../engine/util.js';
-import { LIGHTS, ROOMS, OPENINGS, roomAt } from './layout.js';
+import { LIGHTS, ROOMS, ROOM_IDS, OPENINGS, roomAt } from './layout.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 /** metres per texture repeat */
@@ -75,8 +75,12 @@ export class Build {
     for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = pts[j * W + i], c = pts[j * W + i + 1], d = pts[(j + 1) * W + i + 1], e = pts[(j + 1) * W + i]; const la = a.l[0] + d.l[0] + a.l[3] + d.l[3], lb = c.l[0] + e.l[0] + c.l[3] + e.l[3]; const tri = la > lb ? [a, c, d, a, d, e] : [c, d, e, c, e, a]; if (flip) tri.reverse(); tri.forEach(put); }
     return this;
   }
-  geometry(b) { const g = new THREE.BufferGeometry(), A = (n, a, s) => g.setAttribute(n, new THREE.Float32BufferAttribute(a, s)); A('position', b.pos, 3); A('normal', b.nor, 3); A('uv', b.uv, 2); A('color', b.col, 3); A('lit', b.lit, 4); g.computeBoundingSphere(); return g; }
+  /** Untextured materials become one draw call per room: colour goes to vertex colour, roughness and metalness to `aux`. table: {name: {into, c:[r,g,b], r, m, glow}} */
+  #merge(table) {
+    for (const [key, b] of [...this.map]) { const t = table[b.mat]; if (!t || !b.pos.length) continue; this.map.delete(key); const o = this.bucket(t.into, b.chunk); o.rm ||= []; const put = (to, from) => { for (let i = 0; i < from.length; i++) to.push(from[i]); }; put(o.pos, b.pos); put(o.nor, b.nor); put(o.uv, b.uv); put(o.lit, b.lit); for (let i = 0; i < b.col.length; i += 3) { o.col.push(b.col[i] * t.c[0], b.col[i + 1] * t.c[1], b.col[i + 2] * t.c[2]); o.rm.push(t.r ?? 1, t.m ?? 0); } }
+  }
+  geometry(b) { const g = new THREE.BufferGeometry(), A = (n, a, s) => g.setAttribute(n, new THREE.Float32BufferAttribute(a, s)); A('position', b.pos, 3); A('normal', b.nor, 3); A('uv', b.uv, 2); A('color', b.col, 3); A('lit', b.lit, 4); const n = b.pos.length / 3, aux = new Float32Array(n * 3), room = Math.max(0, ROOM_IDS.indexOf(b.chunk)); for (let i = 0; i < n; i++) { aux[i * 3] = room; aux[i * 3 + 1] = b.rm ? b.rm[i * 2] : 1; aux[i * 3 + 2] = b.rm ? b.rm[i * 2 + 1] : 0; } g.setAttribute('aux', new THREE.BufferAttribute(aux, 3)); g.computeBoundingSphere(); return g; }
   /** Meshes for everything collected so far, added to groups[chunk]; clears the buckets */
-  flush(mats, groupOf) { const out = []; for (const b of this.map.values()) { if (!b.pos.length) continue; const m = mats[b.mat]; if (!m) throw new Error('hollowbrook: no material ' + b.mat); const mesh = new THREE.Mesh(this.geometry(b), m); mesh.name = `${b.chunk}:${b.mat}`; mesh.castShadow = m.userData.cast !== false; mesh.receiveShadow = m.userData.receive !== false; mesh.matrixAutoUpdate = false; groupOf(b.chunk).add(mesh); out.push(mesh); } this.map.clear(); return out; }
+  flush(mats, groupOf) { const out = []; this.#merge(mats.$merge || {}); for (const b of this.map.values()) { if (!b.pos.length) continue; const m = mats[b.mat]; if (!m) throw new Error('hollowbrook: no material ' + b.mat); const mesh = new THREE.Mesh(this.geometry(b), m); mesh.name = `${b.chunk}:${b.mat}`; mesh.castShadow = m.userData.cast !== false; mesh.receiveShadow = m.userData.receive !== false; mesh.matrixAutoUpdate = false; groupOf(b.chunk).add(mesh); out.push(mesh); } this.map.clear(); return out; }
   get triangles() { let n = 0; for (const b of this.map.values()) n += b.pos.length / 9; return n; }
 }

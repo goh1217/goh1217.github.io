@@ -32,7 +32,7 @@ function schema() {
 }
 
 const playTitle = `Portfolio Quest — 3D Game | ${PROFILE.name}`;
-const playDescription = `Explore ${PROFILE.name}'s projects, skills and achievements in Hollowbrook Manor, a small atmospheric 3D game built with React Three Fiber.`;
+const playDescription = `Relight a ruined library in ${PROFILE.name}'s 3D portfolio: outlast a horror manor, duel through a burning city, free a storm-bound isle and open the projects behind them.`;
 
 function playHead() {
   return `<title>${escape(playTitle)}</title>

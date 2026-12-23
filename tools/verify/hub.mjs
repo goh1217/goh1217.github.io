@@ -1,6 +1,6 @@
 // The Archive's rules: gates never crash the hub, records read right, ember scenes are owed exactly once, nobody stands inside anything.
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
-import { gateFrom, bestOf, defaultPick, arrivals, countEmbers, objectiveFor, FINALE } from '../../src/hub/state.js';
+import { gateFrom, bestOf, defaultPick, arrivals, countEmbers, objectiveFor, HUB_LINES } from '../../src/hub/state.js';
 import { EMBERS, GATES, PLACES, placeOf, polar, SPAWN, COLUMNS, BAYS, WALL } from '../../src/hub/layout.js';
 import { NPCS, STATUE } from '../../src/config/world.js';
 import { PROJECTS } from '../../src/data/portfolio.js';
@@ -19,7 +19,8 @@ export default async ({ test, assert }) => {
     save.record('_testbed', 'x', { time: 1, rank: 'S' }); assert.equal(countEmbers(save.embers()), 3);
   });
   test('objective always says what is next', () => { for (const n of [0, 1, 2]) assert.ok(objectiveFor(n)); assert.match(objectiveFor(3, false), /Keeper/); assert.equal(objectiveFor(3, true), null); });
-  test('finale leads into the owner’s keeper dialogue and ends at contact', () => { const k = NPCS.find((n) => n.id === 'keeper').dialogue; assert.equal(FINALE.keeper.finale.next, 'start'); for (const c of k.start.choices) assert.equal(k[c.next].panel, 'contact'); });
+  test('finale leads into the owner’s keeper dialogue and ends at contact', () => { const k = NPCS.find((n) => n.id === 'keeper').dialogue; assert.equal(HUB_LINES.keeper.finale.next, 'start'); for (const c of k.start.choices) assert.equal(k[c.next].panel, 'contact'); });
+  test('hub lines only replace nodes that exist, and never touch portfolio panels', () => { for (const [id, nodes] of Object.entries(HUB_LINES)) { const d = NPCS.find((n) => n.id === id).dialogue; for (const [k, v] of Object.entries(nodes)) { if (k !== 'finale') assert.ok(d[k] && !d[k].panel, `${id}.${k}`); if (v.next) assert.ok(d[v.next] || nodes[v.next]); } } });
   test('every gate leads to a real project panel', () => { for (const id of EMBERS) assert.ok(PROJECTS[GATES[id].project.split(':')[1]], id); });
   test('all characters and the statue are placed, apart, on the floor and clear of spawn and gates', () => {
     const all = [...NPCS, STATUE].map((n) => ({ id: n.id, ...placeOf(n.id) })); assert.equal(all.length, NPCS.length + 1); for (const n of NPCS) assert.ok(PLACES[n.id], `${n.id} needs a place`);

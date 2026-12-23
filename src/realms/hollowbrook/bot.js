@@ -11,7 +11,7 @@ export class Bot {
   dispose() { this.offs.forEach((f) => f()); }
   #line(l) {
     const s = l.s, tells = []; if (l.tell) tells.push(l.tell); if (s.hum && this.lineN === 0) tells.push('hum'); this.lineN++; const k = this.skill;
-    for (const t of tells) { const p = clamp((t === 'hum' ? 0.35 : 0.52) * (0.6 + k * 0.6) + (this.learn[t] || 0) * 0.14 + (l.answer ? 0.15 : 0), 0, 0.96); if (this.r() < p) this.verdict ??= { t: 0.5 + this.r() * 1.1 }; } if (s.truth && s.clue !== 'tutorial' && this.r() < this.doubt * (1.4 - k)) this.verdict ??= { t: 0.8 };
+    for (const t of tells) { const p = clamp((t === 'hum' ? 0.35 : s.hard ? 0.34 : 0.52) * (0.6 + k * 0.6) + (this.learn[t] || 0) * 0.14 + (l.answer ? 0.15 : 0), 0, 0.96); if (this.r() < p) this.verdict ??= { t: 0.5 + this.r() * 1.1 }; } if (s.truth && s.clue !== 'tutorial' && this.r() < this.doubt * (1.4 - k)) this.verdict ??= { t: 0.8 };
     if (!s.truth && l.tell) this.learn[l.tell] = (this.learn[l.tell] || 0) + 1;
   }
   cmd(dt) {

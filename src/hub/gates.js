@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { rng, damp, fmtTime } from '../engine/index.js';
 import { bevelBox, lathe, cyl, rock, M4, Buckets, flat } from './geo.js';
 import { GATES, EMBERS, polar, inward } from './layout.js';
-import { rim } from './env.js';
+import { rim, flames, candle } from './env.js';
 const PI = Math.PI, HALF = 2.5, SPRING = 3.7;
 
 const COMMON = /* glsl */`varying vec3 vL; varying vec3 vCam; uniform float uT, uSeal, uWake, uNear; uniform vec3 uCol;
@@ -40,9 +40,11 @@ const MAIN = /* glsl */`void main(){ vec3 d = normalize(vL - vCam); vec2 e = vec
   if (uSeal > 0.0) { vec2 b = vL.xy * vec2(1.0, 1.7); b.x += mod(floor(b.y), 2.0) * 0.5; vec2 f = abs(fract(b) - 0.5); float mortar = smoothstep(0.44, 0.5, max(f.x, f.y)); float g = fbm(vL.xy * 3.0) * 0.6 + 0.5 * h(floor(b)); vec3 wall = vec3(0.085, 0.078, 0.082) * g * (1.0 - mortar * 0.75); float cr = abs(fbm(vL.xy * 0.9 + 3.0) - 0.47); wall += uCol * smoothstep(0.012, 0.0, cr) * 0.22 * (0.6 + 0.4 * sin(uT * 0.8)); c = mix(c, wall, uSeal); }
   gl_FragColor = vec4(max(c, vec3(0.0)), 1.0); }`;
 
-function plaque() { const c = document.createElement('canvas'); c.width = 1024; c.height = 256; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return { c, t }; }
+function plaque() { const c = document.createElement('canvas'); c.width = 1536; c.height = 384; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 16; return { c, t }; }
+/** Lit letters on the dark board: name large enough to read from the far side of the room, one line under it. */
 function letter(p, title, sub, color) {
-  const g = p.c.getContext('2d'); g.clearRect(0, 0, 1024, 256); g.textAlign = 'center'; g.shadowColor = '#000'; g.shadowBlur = 10; g.fillStyle = color; g.font = "400 104px 'Palatino Linotype', Palatino, Georgia, serif"; g.letterSpacing = '10px'; g.fillText(title, 512, 118, 980); g.letterSpacing = '2px'; g.globalAlpha = 0.9; g.fillStyle = '#efe5cf'; g.font = "italic 50px 'Palatino Linotype', Palatino, Georgia, serif"; g.fillText(sub, 512, 206, 980); g.globalAlpha = 1; p.t.needsUpdate = true;
+  const g = p.c.getContext('2d'); g.clearRect(0, 0, 1536, 384); g.textAlign = 'center'; g.textBaseline = 'alphabetic'; const f = "'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif";
+  g.fillStyle = '#fff6e2'; g.font = `600 214px ${f}`; g.letterSpacing = '6px'; g.fillText(title, 768, 214, 1480); g.fillStyle = color; g.font = `600 98px ${f}`; g.letterSpacing = '3px'; g.fillText(sub, 768, 340, 1440); p.t.needsUpdate = true;
 }
 
 function frame(B, R, id) {
@@ -53,6 +55,7 @@ function frame(B, R, id) {
   const N = 13; for (let i = 0; i < N; i++) { const a = PI * ((i + 0.5) / N), key = i === (N - 1) / 2; add(key ? 'stone_plain' : 'stone_blocks', bevelBox(key ? 0.75 : 0.66, key ? 1.15 : 0.85, key ? 1.75 : 1.5, 0.05), Math.cos(a) * (HALF + 0.42), SPRING + Math.sin(a) * (HALF + 0.42), 0, { rz: a - PI / 2, t: 0.9 + (i % 3) * 0.05 }); }
   add('stone_blocks', bevelBox(7.7, 0.8, 1.7, 0.09, 1.4), 0, SPRING + 3.75, -0.05); add('stone_plain', bevelBox(8.2, 0.26, 2.05, 0.06), 0, SPRING + 4.28, 0); add('gold_tarnished', bevelBox(7.72, 0.08, 1.75, 0.02), 0, SPRING + 3.4, 0);
   { const ring = new THREE.TorusGeometry(HALF + 0.02, 0.055, 6, 40, PI); add('gold_tarnished', flat(ring), 0, SPRING, 0.45); for (const s of [-1, 1]) add('gold_tarnished', cyl(0.055, 0.055, SPRING - 0.4, 8), s * (HALF + 0.02), 0.4 + (SPRING - 0.4) / 2, 0.45); }
+  add('dark', bevelBox(7.1, 1.86, 0.2, 0.05), 0, SPRING + 3.72, 0.96, { t: 1.5 }); for (const k of [-1, 1]) { add('gold_tarnished', bevelBox(7.3, 0.1, 0.3, 0.025), 0, SPRING + 3.72 + k * 0.94, 0.98); add('gold_tarnished', bevelBox(0.1, 1.9, 0.3, 0.025), k * 3.6, SPRING + 3.72, 0.98); }
   const top = SPRING + 4.4;
   if (id === 'hollowbrook') { // crooked gables, dead wood, a telephone on its stand
     for (const [x, w, h, z] of [[-2.2, 1.7, 2.5, 0], [1.4, 2.4, 3.6, -0.1]]) { for (const s of [-1, 1]) { const L = Math.hypot(w, h); add('wood_dark', bevelBox(0.22, L + 0.3, 1.9, 0.04), x + (s * w) / 2, top + h / 2, z, { rz: s * Math.atan2(w, h) }); } add('dark', bevelBox(w * 0.9, h * 0.5, 0.5, 0.05), x, top + h * 0.25, z); add('gold_tarnished', lathe([[0, 0], [0.07, 0], [0.03, 0.3], [0.09, 0.4], [0, 0.95]], 8), x, top + h, z); }
@@ -77,11 +80,11 @@ export function buildGates(ctx, M, world, scene) {
     const u = { uT: ctx.fx.timeU, uSeal: { value: 0 }, uWake: { value: 0.6 }, uNear: { value: 0 }, uCol: { value: new THREE.Vector3(...g.glow) } };
     const m = new THREE.Mesh(geo, new THREE.ShaderMaterial({ uniforms: u, vertexShader: 'varying vec3 vL, vCam; void main(){ vL = position; vCam = (inverse(modelMatrix) * vec4(cameraPosition, 1.0)).xyz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: COMMON + VIEW[id] + MAIN })); m.position.set(x, 0.4, z).addScaledVector(f, -0.1); m.rotation.y = yaw; group.add(m);
     const light = new THREE.PointLight(g.color, 34, 15, 1.7); light.position.set(x, 2.8, z).addScaledVector(f, 1.9); group.add(light);
-    const p = plaque(), sign = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 1.4), new THREE.MeshBasicMaterial({ map: p.t, transparent: true, depthWrite: false })); sign.position.set(x, SPRING + 3.72, z).addScaledVector(f, 0.86); sign.rotation.y = yaw; sign.renderOrder = 3; group.add(sign);
-    letter(p, g.title, '…', g.accent); let sealed = 0;
+    const p = plaque(), sign = new THREE.Mesh(new THREE.PlaneGeometry(6.8, 1.7), new THREE.MeshBasicMaterial({ map: p.t, transparent: true, depthWrite: false, fog: false, color: new THREE.Color(1.7, 1.7, 1.7) })); sign.position.set(x, SPRING + 3.72, z).addScaledVector(f, 1.075); sign.rotation.y = yaw; sign.renderOrder = 3; group.add(sign);
+    letter(p, g.title, g.genre, g.accent); let sealed = 0; const tips = []; for (const k of [-1, 1]) for (const [dx, dz, h] of [[4.35, 1.5, 0.5], [4.62, 1.75, 0.3], [4.2, 1.95, 0.22], [3.95, 2.35, 0.36], [4.5, 2.2, 0.16]]) { if (id === 'cinderfall' && dz > 2) continue; const q = f.clone().multiplyScalar(dz + 0.3).addScaledVector(s, k * (dx + 0.35)).add(new THREE.Vector3(x, 0, z)); tips.push(candle(B, R, q, h, `gate_${id}`)); } const lit = flames(ctx, tips, 0.19); group.add(lit);
     out[id] = { id, u, light, pos: new THREE.Vector3(x, 0.48, z), out: f, stand: new THREE.Vector3(x, 0, z).addScaledVector(f, 3.6), near: 0,
-      set(info, best) { sealed = info.status === 'sealed' ? 1 : 0; letter(p, g.title, sealed ? 'sealed' : best ? `Rank ${best.rank}  ·  ${fmtTime(best.time)}` : info.status === 'open' ? 'unwalked' : '…', g.accent); sign.material.opacity = sealed ? 0.6 : 1; },
-      update(dt, t, near) { u.uNear.value = damp(u.uNear.value, near && !sealed ? 1 : 0, 3, dt); u.uSeal.value = damp(u.uSeal.value, sealed, 2, dt); u.uWake.value = damp(u.uWake.value, 0.6 + (near ? 0.4 : 0), 3, dt); light.intensity = (sealed ? 5 : 30 + 22 * u.uNear.value) * (id === 'cinderfall' ? 1 + 0.12 * Math.sin(t * 9) * Math.sin(t * 5.3) : 1); } };
+      set(info, best) { sealed = info.status === 'sealed' ? 1 : 0; letter(p, g.title, sealed ? 'Sealed' : best ? `Rank ${best.rank}  ·  ${fmtTime(best.time)}` : g.genre, g.accent); sign.material.opacity = sealed ? 0.45 : 1; },
+      update(dt, t, near) { u.uNear.value = damp(u.uNear.value, near && !sealed ? 1 : 0, 3, dt); u.uSeal.value = damp(u.uSeal.value, sealed, 2, dt); lit.on.value = 1 - u.uSeal.value; u.uWake.value = damp(u.uWake.value, 0.6 + (near ? 0.4 : 0), 3, dt); light.intensity = (sealed ? 5 : 30 + 22 * u.uNear.value) * (id === 'cinderfall' ? 1 + 0.12 * Math.sin(t * 9) * Math.sin(t * 5.3) : 1); } };
   }
   B.build(M, group); return out;
 }

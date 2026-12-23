@@ -1,8 +1,8 @@
 // All balance numbers live here. Seconds, metres, hit points.
 export const DIFFICULTY = {
   story: { dmg: 0.58, hp: 0.8, windup: 1.2, tokens: 1, punish: 0.25, rest: 1.35, iframes: 0.38, parry: 0.26, flasks: 5 },
-  standard: { dmg: 1, hp: 1, windup: 1, tokens: 2, punish: 0.65, rest: 1, iframes: 0.3, parry: 0.18, flasks: 3 },
-  nightmare: { dmg: 1.35, hp: 1.18, windup: 0.92, tokens: 2, punish: 0.95, rest: 0.72, iframes: 0.27, parry: 0.15, flasks: 3 },
+  standard: { dmg: 1, hp: 1, windup: 1, tokens: 2, punish: 0.65, rest: 1, iframes: 0.3, parry: 0.18, flasks: 3, king: { dmg: 0.95, hp: 0.94, windup: 1, rest: 1.08 } },
+  nightmare: { dmg: 1.35, hp: 1.18, windup: 0.92, tokens: 2, punish: 0.95, rest: 0.72, iframes: 0.27, parry: 0.15, flasks: 3, king: { dmg: 0.82, hp: 0.87, windup: 1.07, rest: 1.35 } }, // king: multipliers on top, his duel is already the hardest thing here
 };
 export const PLAYER = {
   hp: 100, stamina: 100, regen: 44, regenDelay: 0.5, run: 4.7, sprint: 7.1, strafe: 3.9, blockSpeed: 1.9, drinkSpeed: 1.7, sprintCost: 11,
@@ -23,6 +23,7 @@ export const FOES = {
   cleaver: { name: 'Hollow Butcher', hp: 150, poise: 46, speed: 2.5, cinders: 95, scale: 1.12, len: 1.15, ring: [2.8, 4], rest: [1.3, 2.4], sight: 11, armoured: true, brute: true, moves: {
     chop: { clip: 'brute_slam', wind: 1.02, range: [0, 2.7], dmg: 38, lunge: 1.0, track: 2.4, w: 2, poise: 55 }, sweep: { clip: 'brute_swing', wind: 0.84, range: [0, 2.7], dmg: 30, lunge: 0.8, track: 2.8, w: 2.2, next: [['again', 0.5]] }, again: { clip: 'brute_sweep', wind: 0.52, range: [0, 3], dmg: 28, lunge: 0.5, track: 2.2, w: 0 },
     late: { clip: 'brute_delayed', wind: 1.42, range: [0, 3.4], dmg: 40, lunge: 1.5, track: 2.4, w: 0.9, poise: 60, punish: true } } },
+  runner: { name: 'Tithe Runner', hp: 74, poise: 9, speed: 5.5, cinders: 240, scale: 0.95, len: 0.3, ring: [6, 9], rest: [1, 2], sight: 9, boss: 'small', flee: true, moves: {} },
   archer: { name: 'Hollow Archer', hp: 54, poise: 12, speed: 3.2, cinders: 60, scale: 0.98, len: 0.55, ring: [9, 15], rest: [1.5, 2.6], sight: 18, ranged: true, moves: {
     shot: { clip: 'bow_draw', wind: 1.15, range: [3.2, 24], dmg: 22, track: 6, shot: true, w: 2 }, stab: { clip: 'attack1', wind: 0.62, range: [0, 2], dmg: 14, lunge: 0.5, track: 4, w: 2 } } },
   elite: { name: 'The Assessor', hp: 330, poise: 62, speed: 3.9, cinders: 420, scale: 1.1, len: 1.05, ring: [2.8, 4.2], rest: [0.7, 1.5], sight: 6, dodge: 0.45, boss: 'small', critParry: true, moves: {

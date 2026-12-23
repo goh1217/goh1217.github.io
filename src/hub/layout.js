@@ -1,6 +1,6 @@
 // The Unlit Archive in numbers. A round floor; everything on the rim is placed by bearing: 0 = north (-Z), positive = east (+X).
 const RAD = Math.PI / 180;
-export const FLOOR = 21, WALL = 20.4, SPAWN = [0, 0, 13.2], LANTERN = [0, 6.4, 0], DAIS = [[4.4, 0.16], [3.7, 0.32], [3, 0.48]];
+export const FLOOR = 21, WALL = 20.4, SPAWN = [0, 0, 13.2], LANTERN = [0, 9.1, 0], DAIS = [[4.4, 0.16], [3.7, 0.32], [3, 0.48]];
 /** Bearing (degrees) and radius to [x, z]. */
 export const polar = (deg, r) => [Math.sin(deg * RAD) * r, -Math.cos(deg * RAD) * r];
 /** Yaw that turns something's front (+Z) to the middle of the room. */

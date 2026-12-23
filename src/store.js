@@ -2,12 +2,12 @@ import { create } from 'zustand';
 import { NPCS } from './config/world.js';
 import { HORROR, SEALS } from './config/horror.js';
 
-import { FINALE } from './hub/state.js';
+import { HUB_LINES } from './hub/state.js';
 
 const npcById = Object.fromEntries(NPCS.map((n) => [n.id, n]));
 
 function nodeOf(npcId, nodeId) {
-  return npcById[npcId]?.dialogue?.[nodeId] ?? FINALE[npcId]?.[nodeId];
+  return (useGame.getState().hub && HUB_LINES[npcId]?.[nodeId]) || npcById[npcId]?.dialogue?.[nodeId];
 }
 
 export const useGame = create((set, get) => ({

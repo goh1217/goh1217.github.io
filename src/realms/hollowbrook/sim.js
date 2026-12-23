@@ -4,7 +4,7 @@ import { CollisionWorld, CharacterMotor } from '../../engine/collision.js';
 import { NavGrid } from '../../engine/nav.js';
 import { Emitter, clamp, damp, rng, wrapAngle } from '../../engine/util.js';
 import * as L from './layout.js';
-import { makeRun, script, clueText, lineTime, NOTES, BELL_NAMES, PEOPLE, HOURS } from './calls.js';
+import { makeRun, script, CALLS, CALL_BY_ID, clueText, lineTime, NOTES, BELL_NAMES, PEOPLE, HOURS } from './calls.js';
 import { Caller } from './caller.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), _a = V(), _b = V();
@@ -13,6 +13,8 @@ export const RULES = {
   standard: { ring: 44, gap: [13, 24], idleGap: [38, 60], drain: 0.27, flare: 24, stamina: 6, breath: 7, resist: 1 },
   nightmare: { ring: 34, gap: [9, 18], idleGap: [26, 44], drain: 0.36, flare: 30, stamina: 5, breath: 5.5, resist: 1 },
 };
+/** Lamps that go out for good with each seal. Rooms with a fire keep it. */
+const DARK = [['hall', 'landing'], ['foyer', 'study', 'nursery'], ['library', 'bedroom', 'service', 'vault']];
 const SPEED = { walk: 2.45, sprint: 4.4, crouch: 1.3 };
 export const CAUSES = {
   sight: ['It saw you.', 'Break its line of sight. Corners and closed doors are your friends.'], light: ['It saw your lantern.', '{light} shutters the lantern. In the dark it sees half as far.'], sound: ['It heard you.', 'Running carries through walls. {crouch} moves quietly.'],
@@ -32,7 +34,7 @@ export class HollowSim {
     this.seals.clock.now = this.seals.clock.start; this.seals.bells.seq = []; this.seals.dolls.cut = [];
     this.items = [...this.run.oils.map((o) => ({ ...o, kind: 'oil' })), ...this.run.notes.map((o) => ({ ...o, kind: 'note' }))].map((o) => ({ ...o, at: V(o.x, o.y, o.z), taken: false }));
     this.candles = L.CANDLES.map((c) => ({ ...c, at: V(c.x, L.ROOMS[c.room].y + 1.15, c.z), lit: false }));
-    this.marks = this.run.marks; this.grace = 0; this.phase = 'prologue'; this.clues = {}; this.tells = {}; this.habits = {}; this.log = []; this.deck = [...this.run.deck]; this.spare = [...this.run.spare]; this.nextRing = 5; this.ringing = null; this.call = null; this.focus = null; this.finale = null; this.jacks = this.run.jacks.map((j) => ({ ...j, dead: false })); this.jarOpen = false; this.checkpoint = null; this.callN = 0; this.seenRooms = { foyer: true }; this.over = false;
+    this.marks = this.run.marks; this.grace = 0; this.phase = 'prologue'; this.clues = {}; this.tells = {}; this.habits = {}; this.log = []; this.deck = [...this.run.deck]; this.spare = [...this.run.spare]; this.nextRing = 5; this.ringing = null; this.call = null; this.focus = null; this.finale = null; this.jacks = this.run.jacks.map((j) => ({ ...j, dead: false })); this.jarOpen = false; this.checkpoint = null; this.callN = 0; this.seenRooms = { foyer: true }; this.over = false; this.heardIds = new Set(); this.dark = new Set();
     this.stats = { calls: 0, rejected: 0, fooled: 0, doubted: 0, missed: 0, caught: 0, deaths: 0, flares: 0, wrongSeals: 0, notes: 0, hides: 0, hunts: 0, steps: 0 };
     this.caller = new Caller(this); this.caller.place(V(9.6, L.U, -0.5), Math.PI / 2); body.teleport(L.SPAWN.x, L.SPAWN.y + 0.05, L.SPAWN.z); if (state) this.load(state); else this.save('start');
   }
@@ -88,7 +90,7 @@ export class HollowSim {
     this.emit('flare', { hit }); if (hit) { const s = C.stun(); this.emit('stun', { s }); } else this.noise(P.pos, 9, 'flare');
   }
   #exposure() { // how far away it can see you, in metres
-    const P = this.player; if (P.hide) { P.exposure = 0; return; } let lit = 0; for (const q of L.LIGHTS) if (q.kind !== 'moon') { const dx = q.x - P.pos.x, dy = q.y - P.pos.y - 1, dz = q.z - P.pos.z, d2 = dx * dx + dy * dy + dz * dz; if (d2 < 12) lit = Math.max(lit, 1 - d2 / 12); }
+    const P = this.player; if (P.hide) { P.exposure = 0; return; } let lit = 0; for (const q of L.LIGHTS) if (q.kind !== 'moon' && !this.dark.has(q.room)) { const dx = q.x - P.pos.x, dy = q.y - P.pos.y - 1, dz = q.z - P.pos.z, d2 = dx * dx + dy * dy + dz * dz; if (d2 < 12) lit = Math.max(lit, 1 - d2 / 12); }
     P.lit = lit; const base = P.light && P.oil > 0 ? 13.5 : 5 + lit * 4; P.exposure = damp(P.exposure || base, base * (P.crouch ? 0.7 : 1), 6, 1 / 60);
   }
 
@@ -134,7 +136,10 @@ export class HollowSim {
     const i = (s.aim = this.aim(3, 1.5)); if (i !== s.last) { s.last = i; s.at_ = this.time; const j = this.jacks[i]; if (!j.dead) this.emit('jackVoice', { i, jack: j }); }
     if (cmd.use && !this.jacks[i].dead) { const j = this.jacks[i]; j.dead = true; this.emit('jack', { i, ok: j.truth }); if (j.truth) { this.jarOpen = true; this.focus = null; this.caller.stop = null; this.save('exchange'); this.emit('jar'); } else { this.stats.fooled++; this.tells[j.tell] = true; this.focus = null; this.emit('unfocus', { seal: s }); this.caller.summon(P.pos.clone(), 'fooled'); } }
   }
-  #solve(s) { s.solved = true; this.focus = null; const left = this.left(); this.caller.anger++; this.emit('seal', { seal: s, left }); for (const k of Object.keys(this.clues)) if ({ ribbon: 'dolls', eyes: 'dolls' }[k] === s.kind || k === s.kind) this.clues[k].done = true; if (!left) { this.phase = 'exchange'; const d = this.doorById.exchange_landing; d.locked = false; this.#navDoor(d, false); this.emit('exchangeOpen'); } if (this.difficulty === 'story') this.save('seal'); }
+  #solve(s) { s.solved = true; this.focus = null; const left = this.left(); this.caller.anger++; this.#darken(); this.emit('seal', { seal: s, left }); for (const k of Object.keys(this.clues)) if ({ ribbon: 'dolls', eyes: 'dolls' }[k] === s.kind || k === s.kind) this.clues[k].done = true; if (!left) { this.phase = 'exchange'; const d = this.doorById.exchange_landing; d.locked = false; this.#navDoor(d, false); this.emit('exchangeOpen'); } if (this.difficulty === 'story') this.save('seal'); }
+  /** 0..3 seals open, 4 once the Ember is out of its jar: how far gone the house is */
+  get stage() { return this.finale ? 4 : 3 - this.left(); }
+  #darken() { this.dark = new Set(DARK.slice(0, Math.min(3, this.stage)).flat()); }
   #wrong(s, text) { this.stats.wrongSeals++; this.focus = null; this.emit('wrong', { seal: s, text }); this.emit('unfocus', { seal: s }); this.caller.summon(this.player.pos.clone(), 'seal'); }
   #hide(h) { const P = this.player, C = this.caller; const seen = C.state === 'hunt' && (C.sees || C.lostT < 0.9) && C.dist < 14; P.hide = { def: h, t: 0, seen }; P.frozen = 0.55; P.wasLight = P.light; P.crouch = false; P.body.solid = false; if (h.id !== this.lastHide) this.stats.hides++; this.lastHide = h.id; P.body.teleport(h.enter[0], h.y + 0.02, h.enter[1]); this.emit('hide', { hide: h, seen }); this.noise(P.pos, 2.4, 'hide'); }
   #unhide() { const P = this.player; if (!P.hide || P.hide.t < 0.5) return; const h = P.hide.def; P.hide = null; P.frozen = 0.4; P.body.solid = true; this.emit('unhide', { hide: h }); this.noise(P.pos, 2.4, 'hide'); }
@@ -146,10 +151,13 @@ export class HollowSim {
   hint() { const s = Object.values(this.seals).find((q) => !q.solved); if (!s) return 'Go up. The exchange is open.'; const p = this.run.places[s.kind], w = { clock: 'The clock', bells: 'The bell board', dolls: 'The dolls\' table' }[s.kind], c = s.kind === 'dolls' ? [this.clues.ribbon, this.clues.eyes].filter(Boolean).map((x) => x.text).join(' ') : this.clues[s.kind]?.text; return c || `${w} is in ${p}.`; }
   known(k) { return k === 'dolls' ? !!(this.clues.ribbon && this.clues.eyes) : !!this.clues[k]; }
   get allKnown() { return ['clock', 'bells', 'dolls'].every((k) => this.seals[k].solved || this.known(k)); }
+  /** Nobody rings twice with the same words: a call already heard this run is swapped for another that does the same job. */
+  #unheard(e) { const c = CALL_BY_ID[e.id]; if (!this.heardIds.has(e.id) || c.clue === 'tutorial') return e; const alt = CALLS.filter((q) => q.truth === c.truth && q.clue === c.clue && !this.heardIds.has(q.id)); return alt.length ? { ...e, id: alt[Math.floor(this.rng() * alt.length)].id, retry: false } : c.truth ? { ...e, retry: true } : null; }
   #nextEntry() {
-    const useful = (e) => { const c = script(this.run, e, { hint: '.' }); return !c.truth || c.clue === 'tutorial' || (!this.clues[c.clue] && !this.seals[c.seal]?.solved); }; while (this.deck.length) { const e = this.deck.shift(); if (useful(e)) return e; }
-    if (!this.allKnown) { for (const k of ['clock', 'bells', 'ribbon', 'eyes']) { const seal = { ribbon: 'dolls', eyes: 'dolls' }[k] || k; if (!this.clues[k] && !this.seals[seal].solved) { const e = this.run.deck.find((q) => { const c = script(this.run, q, { hint: '.' }); return c.truth && c.clue === k; }); return { ...e, retry: true }; } } }
-    this.lateN = (this.lateN || 0) + 1; if (this.lateN % 3 === 0) return { id: ['help_ines', 'help_alder', 'help_reeve'][this.lateN % 9 / 3 | 0], hum: false }; const e = this.spare.shift(); if (e) this.spare.push(e); return e;
+    const useful = (e) => { const c = script(this.run, e, { hint: '.' }); return c.truth ? c.clue === 'tutorial' || (!this.clues[c.clue] && !this.seals[c.seal]?.solved) : !c.seal || !this.seals[c.seal].solved; }; while (this.deck.length) { const e = this.deck.shift(); if (!useful(e)) continue; const u = this.#unheard(e); if (u) return u; }
+    if (!this.allKnown) for (const k of ['clock', 'bells', 'ribbon', 'eyes']) { const seal = { ribbon: 'dolls', eyes: 'dolls' }[k] || k; if (!this.clues[k] && !this.seals[seal].solved) return this.#unheard({ id: CALLS.find((q) => q.truth && q.clue === k).id, hum: false }); }
+    this.lateN = (this.lateN || 0) + 1; if (this.lateN % 3 === 0) { const h = CALLS.filter((q) => q.clue === 'help' && !this.heardIds.has(q.id)); if (h.length) return { id: h[Math.floor(this.rng() * h.length)].id, hum: false }; }
+    const i = this.spare.findIndex((e) => useful(e) && !this.heardIds.has(e.id)); return i < 0 ? null : this.spare.splice(i, 1)[0];
   }
   #pickPhone(truth) {
     const P = this.player, C = this.caller, first = this.callN; if (first === 0) return this.phones[0]; let best = null, bs = -1e9;
@@ -166,7 +174,7 @@ export class HollowSim {
   #stolen(r) { this.ringing = null; r.phone.state = 'idle'; this.stats.missed++; if (r.truth) this.deck.splice(1, 0, { ...r.entry }); this.nextRing = this.#range(this.rules.gap); this.emit('stolen', { phone: r.phone }); this.caller.answered(r.phone); }
   #ringFor(r) { return this.callN < 2 ? 1e9 : this.rules.ring; }
   #answer(phone) {
-    const r = this.ringing; this.ringing = null; phone.state = 'active'; const s = script(this.run, r.entry, { here: L.ROOMS[this.player.room].name, last: this.player.lastRoom, hint: this.hint() }); this.call = { phone, entry: r.entry, s, i: -1, t: 0.9, asked: false, mode: 'line', heard: [] }; this.callN++; this.stats.calls++; this.player.body.teleport(phone.use.x, phone.use.y + 0.02, phone.use.z); if (s.hum) this.tellHeard('hum', true); if (!s.truth) this.caller.startCall(); this.emit('answer', { phone, s });
+    const r = this.ringing; this.ringing = null; phone.state = 'active'; const s = script(this.run, r.entry, { here: L.ROOMS[this.player.room].name, last: this.player.lastRoom, hint: this.hint() }); this.call = { phone, entry: r.entry, s, i: -1, t: 0.9, asked: false, mode: 'line', heard: [] }; this.callN++; this.stats.calls++; this.heardIds.add(s.id); this.player.body.teleport(phone.use.x, phone.use.y + 0.02, phone.use.z); if (s.hum) this.tellHeard('hum', true); if (!s.truth) this.caller.startCall(); this.emit('answer', { phone, s });
   }
   tellHeard(k) { if (this.call) (this.call.tells ||= new Set()).add(k); }
   #talk(dt, cmd) {
@@ -192,7 +200,7 @@ export class HollowSim {
   #endCall() { const c = this.call; c.phone.state = 'idle'; this.call = null; this.emit('callEnd', { s: c.s, fooled: !!c.fooled }); this.#afterCall(); }
   #afterCall() { if (this.callN === 1) { this.nextRing = 6; this.save('tutorial'); return; } this.nextRing = this.#range(this.allKnown ? this.rules.idleGap : this.rules.gap); }
   #glimpse() { // the first lie, refused: let the player see what was on the other end
-    this.phase = 'seals'; const C = this.caller; const up = this.player.pos.y < 2; C.place(up ? V(-0.6, L.U, 2.1) : V(-9.5, L.U, -0.5), 0); C.set('glimpse', { force: true }); }
+    this.phase = 'seals'; this.caller.set('glimpse', { force: true }); }
 
   // ---- being caught
   catchPlayer(why) {
@@ -203,16 +211,16 @@ export class HollowSim {
 
   // ---- checkpoints
   save(why, candle = null) {
-    const P = this.player, s = { seed: this.seed, difficulty: this.difficulty, why, phase: this.phase, deck: this.deck, spare: this.spare, clues: this.clues, tells: this.tells, habits: this.habits, seals: Object.fromEntries(Object.entries(this.seals).map(([k, q]) => [k, { solved: q.solved, now: q.now, cut: q.cut }])), items: this.items.filter((i) => i.taken).map((i) => i.id + i.kind), candles: this.candles.filter((c) => c.lit).map((c) => c.id), doors: this.doors.filter((d) => d.open).map((d) => d.id), oil: P.oil, marks: this.marks, light: P.light, pos: P.pos.toArray(), yaw: P.yaw, callN: this.callN, seen: this.seenRooms, jarOpen: this.jarOpen, jacks: this.jacks.map((j) => j.dead), stats: this.stats, time: this.time, nextRing: this.nextRing, lateN: this.lateN || 0, anger: this.caller.anger };
+    const P = this.player, s = { seed: this.seed, difficulty: this.difficulty, why, phase: this.phase, deck: this.deck, spare: this.spare, clues: this.clues, tells: this.tells, habits: this.habits, seals: Object.fromEntries(Object.entries(this.seals).map(([k, q]) => [k, { solved: q.solved, now: q.now, cut: q.cut }])), items: this.items.filter((i) => i.taken).map((i) => i.id + i.kind), candles: this.candles.filter((c) => c.lit).map((c) => c.id), doors: this.doors.filter((d) => d.open).map((d) => d.id), oil: P.oil, marks: this.marks, light: P.light, pos: P.pos.toArray(), yaw: P.yaw, callN: this.callN, seen: this.seenRooms, jarOpen: this.jarOpen, jacks: this.jacks.map((j) => j.dead), stats: this.stats, time: this.time, nextRing: this.nextRing, lateN: this.lateN || 0, heardIds: [...this.heardIds], anger: this.caller.anger };
     this.checkpoint = JSON.parse(JSON.stringify(s)); this.emit('saved', { why, candle }); return this.checkpoint;
   }
   /** Restore a checkpoint (after a death, or from the save file). Stats and time keep counting. */
   load(s, { keep = false } = {}) {
     s = JSON.parse(JSON.stringify(s)); const P = this.player, keepStats = keep ? this.stats : s.stats; this.checkpoint = JSON.parse(JSON.stringify(s)); this.over = false; this.caught = null; this.call = null; this.ringing = null; this.focus = null; if (this.finale) this.#unfinale(); this.stats = keepStats; if (!keep) this.time = s.time;
-    for (const p of this.phones) p.state = 'idle'; Object.assign(this, { phase: s.phase, deck: s.deck, spare: s.spare, clues: s.clues, tells: { ...s.tells, ...(keep ? this.tells : {}) }, habits: s.habits, callN: s.callN, seenRooms: s.seen, jarOpen: s.jarOpen, lateN: s.lateN, marks: Math.max(s.marks, 1), nextRing: Math.max(6, Math.min(s.nextRing, 16)), grace: 10 });
+    for (const p of this.phones) p.state = 'idle'; Object.assign(this, { phase: s.phase, deck: s.deck, spare: s.spare, clues: { ...s.clues, ...(keep ? this.clues : {}) }, tells: { ...s.tells, ...(keep ? this.tells : {}) }, habits: s.habits, callN: s.callN, seenRooms: s.seen, jarOpen: s.jarOpen, lateN: s.lateN, marks: Math.max(s.marks, 1), nextRing: Math.max(6, Math.min(s.nextRing, 16)), grace: 10 });
     for (const k in s.seals) Object.assign(this.seals[k], s.seals[k]); this.seals.bells.seq = []; this.jacks.forEach((j, i) => { j.dead = s.jacks[i]; }); for (const i of this.items) i.taken = s.items.includes(i.id + i.kind); for (const c of this.candles) c.lit = s.candles.includes(c.id);
     for (const d of this.doors) { d.open = s.doors.includes(d.id); d.a = d.open ? 1 : 0; d.jam = false; } const ex = this.doorById.exchange_landing, un = s.phase === 'exchange'; if (ex.locked === un) { ex.locked = !un; this.#navDoor(ex, !un); }
-    P.hide = null; P.body.solid = true; P.oil = Math.max(s.oil, 35); P.light = true; P.stamina = 1; P.tired = false; P.breath = 1; P.frozen = 0.3; P.yaw = s.yaw; P.body.teleport(s.pos[0], s.pos[1] + 0.05, s.pos[2]); P.room = L.roomAt(s.pos[0], s.pos[1] + 1, s.pos[2]) || 'foyer';
+    if (!keep) this.heardIds = new Set(s.heardIds || []); this.#darken(); P.hide = null; P.body.solid = true; P.oil = Math.max(s.oil, 35); P.light = true; P.stamina = 1; P.tired = false; P.breath = 1; P.frozen = 0.3; P.yaw = s.yaw; P.body.teleport(s.pos[0], s.pos[1] + 0.05, s.pos[2]); P.room = L.roomAt(s.pos[0], s.pos[1] + 1, s.pos[2]) || 'foyer';
     const C = this.caller; C.anger = s.anger; C.menace = 0; C.lonely = 0; C.detect = 0; C.relief = 18; C.reach = null; if (s.phase === 'prologue') { C.place(V(9.6, L.U, -0.5), Math.PI / 2); C.set('dormant', { force: true }); } else { const far = C.stops.map((q) => [q, q.p.distanceTo(P.pos)]).sort((a, b) => b[1] - a[1])[Math.floor(this.rng() * 3)][0]; C.place(far.p, 0); C.stop = null; C.set('patrol', { force: true }); }
     this.#tickDoors(0); this.emit('restored', { why: s.why });
   }
@@ -233,7 +241,7 @@ export class HollowSim {
     const m = this.hot; if (m?.kind === 'exit' && cmd.useHeld) { F.lift = Math.min(1, F.lift + dt / 1.5); if (F.lift >= 1) { this.over = true; this.won = true; this.emit('escaped', { time: this.time, stats: this.stats }); } } else F.lift = Math.max(0, F.lift - dt * 0.7);
   }
   result() {
-    const s = this.stats, m = this.time / 60; let q = 100 - s.caught * 9 - s.deaths * 8 - s.fooled * 6 - s.wrongSeals * 5 - s.doubted * 2 - Math.max(0, m - 13) * 2 + Math.min(4, s.notes) * 2; q = clamp(q, 0, 100);
+    const s = this.stats, m = this.time / 60; let q = 100 - s.caught * 6 - s.deaths * 7 - s.fooled * 6 - s.wrongSeals * 5 - s.doubted * 2 - Math.max(0, m - 13) * 2 + Math.min(4, s.notes) * 2; q = clamp(q, 0, 100);
     return { score: Math.round(q), rank: q >= 92 ? 'S' : q >= 78 ? 'A' : q >= 60 ? 'B' : q >= 40 ? 'C' : 'D', stats: { 'Lies refused': `${s.rejected} of ${s.rejected + s.fooled}`, 'Friends doubted': s.doubted, 'Times caught': s.caught, Deaths: s.deaths, 'Letters found': `${s.notes} of ${this.run.notes.length}` } };
   }
 }

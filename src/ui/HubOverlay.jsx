@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import { useGame } from '../store.js';
 import { PROFILE } from '../data/portfolio.js';
+import { EMBERS, GATES } from '../hub/layout.js';
 
 const time = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
@@ -29,6 +30,24 @@ function GateCard({ gate, enter }) {
   );
 }
 
+// First visit only: what this is, why to care, what to press. Walking off closes it.
+function Welcome({ hub }) {
+  const openPanel = useGame((s) => s.openPanel);
+  return (
+    <section className="welcome" aria-label="Welcome">
+      <h1>The Archive has gone dark</h1>
+      <p>This is {PROFILE.name}’s portfolio, told as three short games. Win one to bring back its ember, relight the room and open the project behind it.</p>
+      <div className="welcome-gates">
+        {EMBERS.map((id) => <button key={id} style={{ '--gate': GATES[id].accent }} onClick={() => hub.travel(id)}><strong>{GATES[id].title}</strong><span>{GATES[id].genre}</span></button>)}
+      </div>
+      <footer>
+        <span>{hub.touch ? 'Left thumb walks, right thumb looks' : <><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk, drag to look, <kbd>E</kbd> talk or enter</>}</span>
+        <button onClick={() => { hub.meet(); openPanel('menu'); }}>Skip to the portfolio</button>
+      </footer>
+    </section>
+  );
+}
+
 export default function HubOverlay() {
   const hub = useGame((s) => s.hub);
   const gate = useGame((s) => s.gate);
@@ -42,6 +61,7 @@ export default function HubOverlay() {
         <button onClick={() => openPanel('menu')}>Portfolio</button>
         <a href={PROFILE.classicSite}>Classic site</a>
       </nav>
+      {hub.intro && !talking && !hub.scene && <Welcome hub={hub} />}
       {gate && !talking && !hub.scene && <GateCard gate={gate} enter={hub.enter} />}
     </>
   );
