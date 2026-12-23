@@ -47,10 +47,10 @@ export function crossed(a, b, r) { const c = r.pos || r; if (Math.hypot(b.x - c.
 
 /** Forest. The relay takes time to wake and everything nearby objects. */
 export class Defence {
-  id = 'forest'; wave = -1; on = false; rest = 0; foes = []; tries = 0;
-  constructor(g) { this.g = g; const r = L.relay('forest'); this.core = new CombatActor({ team: 'relay', hp: g.diff.core, poise: 1e9, radius: 1.8, height: 3.5, name: 'relay' }); this.core.pos.set(r.x, r.y + 0.9, r.z); this.core.events.on('hit', () => { this.hurt = 1; g.ctx.audio.play('hit_stone', { pos: this.core.pos }); g.ctx.fx.particles('sparks', this.core.pos.clone().setY(this.core.pos.y + 2), { count: 14 }); }); this.core.events.on('death', () => this.fail('The relay went dark')); }
+  id = 'forest'; wave = -1; on = false; rest = 0; foes = []; tries = 0; from = 0; told = 1; bites = 0;
+  constructor(g) { this.g = g; const r = L.relay('forest'); this.core = new CombatActor({ team: 'relay', hp: g.diff.core, poise: 1e9, radius: 1.8, height: 3.5, name: 'relay' }); this.core.pos.set(r.x, r.y + 0.9, r.z); this.core.events.on('hit', () => { this.hurt = 1; this.bites++; const k = this.core.hp / this.core.maxHp; if (k < 0.6 && this.told > 0.6 || k < 0.3 && this.told > 0.3) { this.told = k < 0.3 ? 0.3 : 0.6; g.ctx.ui.toast(k < 0.3 ? 'The relay is failing' : 'The relay cracks. Get between'); g.ctx.audio.play('warning', { vol: 0.8 }); } g.ctx.audio.play('hit_stone', { pos: this.core.pos }); g.ctx.fx.particles('sparks', this.core.pos.clone().setY(this.core.pos.y + 2), { count: 14 }); }); this.core.events.on('death', () => this.fail('The relay went dark', `${this.atCore} stormling${this.atCore === 1 ? ' was' : 's were'} biting it. The red marks go for the stone`)); }
   get done() { return this.g.lit('forest'); }
-  start() { const { g } = this; this.on = true; this.tries++; this.wave = -1; this.rest = 1.6; this.core.maxHp = g.diff.core; this.core.revive(); g.clearCamp('forest', this.core.pos, 40); g.setWay('forest', true); g.ctx.audio.play('warning'); g.ctx.ui.title('Hold', 'Three waves'); }
+  start() { const { g } = this; this.on = true; this.tries++; if (g.diffId === 'nightmare') this.from = 0; this.wave = this.from - 1; this.told = 1; this.bites = 0; this.rest = 1.6; g.player.actor.heal(999); this.core.maxHp = g.diff.core; this.core.revive(); g.clearCamp('forest', this.core.pos, 40); g.setWay('forest', true); g.ctx.audio.play('warning'); g.ctx.ui.title('Hold', this.from ? `From wave ${this.from + 1}` : 'Red marks go for the relay. Stand between'); }
   spawn() { const { g } = this, W = g.diff.waves[this.wave], c = this.core.pos, kinds = [['stormling', W[0] || 0], ['spitter', W[1] || 0], ['brute', W[2] || 0]]; let n = 0; const base = g.rng() * TAU; for (const [k, c0] of kinds) for (let i = 0; i < c0; i++) { const a = base + (n++ / (W[0] + (W[1] || 0) + (W[2] || 0))) * TAU, rr = 14.5; const f = g.spawn(k, c.x + Math.cos(a) * rr, c.z + Math.sin(a) * rr, { goal: n % 2 ? this.core : null }); f.go('back'); f.rest = 1 + g.rng() * 1.5; this.foes.push(f); g.bolt(f.body.position.x, f.body.position.y, f.body.position.z, true); } g.ctx.ui.toast(`Wave ${this.wave + 1} of ${g.diff.waves.length}`); g.ctx.audio.play('thunder', { vol: 0.8 }); }
   update(dt) {
     const { g } = this; this.core.now += dt; this.hurt = Math.max(0, (this.hurt || 0) - dt * 2); if (!this.on) return; this.foes = this.foes.filter((f) => !f.actor.dead && !f.gone);
@@ -59,7 +59,11 @@ export class Defence {
     if (!this.foes.length) { this.rest -= dt; const h = g.player.actor; if (this.wave >= 0) h.hp = Math.min(h.maxHp, h.hp + 22 * dt); // breath between waves
       if (this.rest <= 0) { this.wave++; this.rest = 2.2; if (this.wave >= g.diff.waves.length) { this.on = false; g.light('forest'); } else this.spawn(); } }
   }
-  fail(why) { if (!this.on) return; this.on = false; for (const f of this.foes) f.gone = true; this.foes = []; if (why) { this.g.ctx.ui.toast(why); this.g.ctx.audio.play('guard_break'); } }
+  /** Foes that have picked the stone over you. */
+  get raiders() { return this.foes.filter((f) => f.goal && !f.angry && !f.actor.dead); }
+  get atCore() { return Math.max(1, this.raiders.filter((f) => f.actor.distanceTo(this.core) < 6).length); }
+  brief() { const n = this.raiders.length; return this.wave < this.from || !this.foes.length ? 'Breathe. More are coming' : `Wave ${this.wave + 1} of ${this.g.diff.waves.length}: ${this.foes.length} left${n ? `, ${n} at the relay` : ''}`; }
+  fail(why, how) { if (!this.on) return; this.on = false; this.from = Math.max(0, this.wave); if (how) { this.g.ctx.ui.title(why, how); why = this.from && this.g.diffId !== 'nightmare' ? `Wake it again to face wave ${this.from + 1}` : 'Wake it again when you are ready'; } for (const f of this.foes) f.gone = true; this.foes = []; if (why) { this.g.ctx.ui.toast(why); this.g.ctx.audio.play('guard_break'); } }
   interact(p) { if (this.done || this.on) return null; const c = this.core.pos; return Math.hypot(p.x - c.x, p.z - c.z) < 5 && Math.abs(p.y - c.y) < 3 ? { d: 0, label: this.tries ? 'Wake the relay again' : 'Wake the relay', fn: () => this.start() } : null; }
   state() { return { wave: this.wave, on: this.on, core: this.core.hp, left: this.foes.length }; }
 }

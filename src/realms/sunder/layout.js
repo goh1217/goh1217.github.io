@@ -152,8 +152,18 @@ export const CONDUITS = RELAYS.map((r) => { const th = Math.atan2(r.z, r.x), [x,
 for (const c of CONDUITS) cyl(c.x, c.y - 0.1, c.z, 0.8, 1, 'stone_plain', { part: 'mirror' });
 for (let i = 0; i < 12; i++) { const th = i * PI / 6 + 0.21, [x, z] = ring(th, 15.2); if (CONDUITS.some((c) => Math.abs(Math.sin((c.th - th) / 2)) < 0.12) || i % 3 === 2) continue; cyl(x, SPIRE.arenaY - 0.1, z, 0.42, R0.range(0.8, 2.4), 'stone_plain', { part: 'column' }); }
 
+// ------------------------------------------------------------------ between the relays
+/** Nudge a wished-for spot onto level, dry, open ground. */
+const settle = (x, z, clear = 5) => { for (let r = 0; r < 26; r += 1.5) for (let k = 0; k < (r ? 10 : 1); k++) { const a = k * 0.628 + r, X = x + Math.cos(a) * r, Z = z + Math.sin(a) * r, h = H(X, Z); if (h < 2.2 || normalAt(X, Z, 1.6)[1] < 0.93 || pathAt(X, Z).d < clear) continue; if (SOLIDS.some((s) => Math.hypot(s.at[0] - X, s.at[2] - Z) < 5)) continue; return { x: X, y: h, z: Z }; } return { x, y: H(x, z), z }; };
+export const NESTS = [[36, 94], [-40, 98], [-40, 8, 1], [-78, -56], [62, -36, 1], [112, -52], [-14, -64], [-138, 76]].map(([x, z, big], id) => ({ id, big: !!big, ...settle(x, z, 5.5) }));
+export const CHIMES = [[-24, 62], [-76, -14], [88, -20], [70, 66], [-4, -140]].map(([x, z], id) => { const c = settle(x, z, 6); return { id, x: c.x, y: c.y, z: c.z, stones: [0, 1, 2].map((i) => settle(c.x + Math.cos(i * 2.094 + id) * 11, c.z + Math.sin(i * 2.094 + id) * 11, 2.5)) }; });
+export const WRECKS = [
+  [16, 112, 'Ada, first out', 'Warm air over the meadow. Circle in it and it lifts you like a hand.'], [58, 100, 'Corin', 'The court still turns light. I followed the bright mirror to the next.'], [-34, 34, 'Ada', 'Nests along the road now. Break one and the thunder comes softer.'], [86, -38, 'Brother Wen', 'Seven rings off the crag. Dive between them, climb through them.'], [-98, -58, 'Corin', 'They go for the stone, not for you. Stand between.'], [-92, 78, 'Wen', 'The sea leaves the stair for a count of seventeen. Do not look down.'], [22, -128, 'Ada, last page', 'Four lights and the wall opens. If you find this sail, fly it.'],
+].map(([x, z, who, line], id) => ({ id, who, line, ...settle(x, z, 5) }));
+
+for (const c of CHIMES) for (const s of c.stones) cyl(s.x, s.y - 0.3, s.z, 0.5, 2.7, 'stone_plain', { part: 'chime' });
 // ------------------------------------------------------------------ rocks and trees
-const flatSites = [[START.x, START.z, 12], [CROSS.x, CROSS.z, 13], [RUINS.x, RUINS.z, 34], [GLADE.x, GLADE.z, 21], [0, 0, 32], [LAUNCH.x, LAUNCH.z, 9], [CAVE.x, CAVE.z, 27], [STACK.x, STACK.z, 9], [0, 112, 9]];
+const flatSites = [...NESTS.map((n) => [n.x, n.z, 5]), ...CHIMES.flatMap((c) => c.stones.map((s) => [s.x, s.z, 3])), ...WRECKS.map((w) => [w.x, w.z, 4]), [START.x, START.z, 12], [CROSS.x, CROSS.z, 13], [RUINS.x, RUINS.z, 34], [GLADE.x, GLADE.z, 21], [0, 0, 32], [LAUNCH.x, LAUNCH.z, 9], [CAVE.x, CAVE.z, 27], [STACK.x, STACK.z, 9], [0, 112, 9]];
 const open = (x, z, m = 0) => !flatSites.some((s) => Math.hypot(x - s[0], z - s[1]) < s[2] + m) && pathAt(x, z).d > 3 + m;
 export const BOULDERS = [], TREES = [];
 { const R = rng(77);
