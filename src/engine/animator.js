@@ -2,13 +2,13 @@
 import * as THREE from 'three';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { characterUrl } from '../characters/switch.js';
-import { approachAngle, clamp, smoothstep } from './util.js';
+import { approachAngle, clamp, smoothstep, disposeTree } from './util.js';
 const LOWER = /^(root|hips|thigh|shin|foot|toe|cloak|robe)/i;
 
 export class CharacterAnimator {
   /** gltf: {scene, animations} (cloned unless opts.clone === false). opts.clips: extra gltfs or clip arrays (e.g. anims.glb). opts.meta: anims.json */
   constructor(gltf, { clone = true, clips = [], meta = {}, shadows = true } = {}) {
-    this.root = new THREE.Group(); this.model = clone ? cloneSkinned(gltf.scene) : gltf.scene; this.root.add(this.model); this.mixer = new THREE.AnimationMixer(this.model); this.meta = meta.clips || meta;
+    this.root = new THREE.Group(); this.model = clone ? cloneSkinned(gltf.scene) : gltf.scene; this.root.add(this.model); this.owns = !clone; this.mixer = new THREE.AnimationMixer(this.model); this.meta = meta.clips || meta;
     this.bones = {}; this.clips = {}; this.base = []; this.upper = []; this.events = []; this.loco = null; this.current = null; this.phase = 0;
     this.model.traverse((o) => { if (o.name) this.bones[o.name] ??= o; if (o.isMesh) { o.castShadow = o.receiveShadow = shadows; if (o.isSkinnedMesh) o.frustumCulled = false; } });
     // gltf.rig comes from JS-built characters: stride = body scale, own = brings all its clips, adapt/alias = retarget shared clips
@@ -88,7 +88,8 @@ export class CharacterAnimator {
   tint(color, amount) { this.model.traverse((o) => { if (!o.isMesh) return; for (const m of Array.isArray(o.material) ? o.material : [o.material]) { if (!m.emissive) continue; m.userData.e0 ??= m.emissive.clone(); m.userData.i0 ??= m.emissiveIntensity; if (amount > 0) { m.emissive.set(color); m.emissiveIntensity = amount; } else { m.emissive.copy(m.userData.e0); m.emissiveIntensity = m.userData.i0; } } }); }
   /** Give this instance its own materials (needed before tint() or dissolves on shared characters). */
   uniqueMaterials() { this.model.traverse((o) => { if (o.isMesh) o.material = Array.isArray(o.material) ? o.material.map((m) => m.clone()) : o.material.clone(); }); return this; }
-  dispose() { this.mixer.stopAllAction(); this.mixer.uncacheRoot(this.model); this.root.removeFromParent(); }
+  /** Leaves the scene, so it frees what the scene's own clean-up will no longer find: bone textures, and the whole model unless it is a clone sharing one. */
+  dispose() { this.mixer.stopAllAction(); this.mixer.uncacheRoot(this.model); if (this.owns) disposeTree(this.root); else this.model.traverse((o) => o.skeleton?.dispose()); this.root.removeFromParent(); }
 }
 /** Loads /realms/characters/<id>.glb with the shared clip set. Resolves to a new CharacterAnimator. Add characterAssets(id) to realm.assets to preload. */
 export async function loadCharacter(ctx, id, { variant = null, ...opts } = {}) {

@@ -11,7 +11,7 @@ import { HIDES, PATROL, roomAt } from './layout.js';
 
 export const TUNE = {
   story: { walk: 1.25, seek: 1.9, summon: 2.5, hunt: 3.35, chase: 3.9, sight: 0.75, hear: 0.75, notice: 0.7, memory: 1.0, search: 2, searchTime: 1.9, checkHide: 0.15, stun: 5, lonely: 70, grace: 26, door: [1.1, 0.9] },
-  standard: { walk: 1.5, seek: 2.4, summon: 3.3, hunt: 4.1, chase: 4.4, sight: 1.12, hear: 1.2, notice: 1.25, memory: 2.3, search: 4, searchTime: 2.1, checkHide: 0.42, stun: 3.1, lonely: 26, grace: 14, door: [0.95, 0.65] },
+  standard: { walk: 1.5, seek: 2.4, summon: 3.3, hunt: 3.8, chase: 4.4, sight: 0.88, hear: 0.95, notice: 0.8, memory: 1.2, search: 3, searchTime: 2.1, checkHide: 0.22, stun: 4, lonely: 52, grace: 22, door: [0.95, 0.65] },
   nightmare: { walk: 1.6, seek: 2.6, summon: 3.5, hunt: 4.3, chase: 4.45, sight: 1.15, hear: 1.2, notice: 1.35, memory: 2.2, search: 4, searchTime: 2.2, checkHide: 0.48, stun: 2.7, lonely: 30, grace: 15, door: [0.8, 0.45] },
 };
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), _a = V(), _b = V(), _p = V();
